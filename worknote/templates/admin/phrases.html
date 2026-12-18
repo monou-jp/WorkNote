@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}定型文{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<p class="small text-muted">入力欄の下にボタンとして表示され、タップで挿入できる文です。帳票の項目ごとにも設定できます（帳票編集の「定型文」）。ここでは複数の帳票で共通に使う文を登録します。</p>
+<form method="post" class="card card-body mb-3"><input type="hidden" name="_csrf" value="{{ csrf }}">
+  <div class="row g-2">
+    <div class="col-md-4"><label class="form-label small">帳票</label><select name="template" class="form-select form-select-sm"><option value="">すべての帳票</option>{% for t in templates %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label small">項目キー（空なら全ての長文項目）</label><input name="field_key" class="form-control form-control-sm" placeholder="例：work_content"></div>
+    <div class="col-12"><label class="form-label small">定型文（1行に1つ）</label><textarea name="texts" class="form-control" rows="3"></textarea></div>
+    <div class="col-12"><button class="btn btn-primary btn-sm">追加</button></div>
+  </div></form>
+<div class="card"><table class="table table-sm mb-0"><thead><tr><th>帳票</th><th>項目</th><th>文</th><th></th></tr></thead><tbody>
+{% for p in phrases %}<tr><td class="small">{{ p.template.name if p.template else 'すべて' }}</td><td class="small"><code>{{ p.field_key or '*' }}</code></td><td>{{ p.text }}</td>
+<td><form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}"><button name="delete" value="{{ p.id }}" class="btn btn-sm btn-link text-danger">削除</button></form></td></tr>
+{% else %}<tr><td colspan="4" class="text-muted">登録なし</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}パスワード・2段階認証{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>パスワード・2段階認証</h1><div class="sub">アカウントを守るための設定です</div></div></div>
+{% if force == 'password' %}<div class="alert alert-warning">管理者が設定した仮のパスワードです。続けるには新しいパスワードに変更してください。</div>{% endif %}
+{% if force == '2fa' %}<div class="alert alert-warning">あなたの権限では2段階認証が必須です。続けるには設定してください。</div>{% endif %}
+{% if msg %}<div class="alert alert-success">{{ msg }}</div>{% endif %}
+{% if err %}<div class="alert alert-danger">{{ err }}</div>{% endif %}
+<div class="row g-3">
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">{{ icon('key') }} パスワードの変更</div><div class="card-body">
+  <form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="action" value="password">
+    {% if user.password_hash %}<input type="password" name="current" class="form-control mb-2" placeholder="現在のパスワード" autocomplete="current-password" required>{% endif %}
+    <input type="password" name="new" class="form-control mb-2" placeholder="新しいパスワード" autocomplete="new-password" required>
+    <input type="password" name="confirm" class="form-control mb-2" placeholder="新しいパスワード（確認）" autocomplete="new-password" required>
+    <div class="form-text mb-2">{{ pw_min }}文字以上で、英字と数字を含めてください。</div>
+    <button class="btn btn-primary">変更する</button></form>
+  {% if user.password_changed_at %}<div class="small text-muted mt-2">最終変更：{{ user.password_changed_at|dtfmt }}</div>{% endif %}
+</div></div></div>
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">{{ icon('shield') }} 2段階認証（認証アプリ）
+  {% if user.totp_enabled %}<span class="badge text-bg-success ms-1">有効</span>{% else %}<span class="badge text-bg-secondary ms-1">無効</span>{% endif %}</div><div class="card-body">
+  {% if secret %}
+    <ol class="small ps-3">
+      <li>スマホの認証アプリ（Google Authenticator、Microsoft Authenticator など）でQRコードを読み取ります。</li>
+      <li>アプリに表示された6桁を入力して「有効にする」を押します。</li>
+    </ol>
+    <div id="qr" class="mb-2 bg-white d-inline-block p-2 rounded"></div>
+    <div class="small text-muted mb-2">読み取れない場合はこのキーを入力：<code>{{ secret }}</code></div>
+    <form method="post" class="d-flex gap-2"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="action" value="2fa_confirm"><input type="hidden" name="secret" value="{{ secret }}">
+      <input name="code" class="form-control" inputmode="numeric" maxlength="6" placeholder="6桁のコード" required style="max-width:10em">
+      <button class="btn btn-primary">有効にする</button></form>
+  {% elif user.totp_enabled %}
+    <p class="small">ログインのとき、パスワードに加えて認証アプリの確認コードが必要です。</p>
+    {% if not required %}
+    <form method="post" class="d-flex gap-2"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="action" value="2fa_off">
+      <input type="password" name="current" class="form-control" placeholder="パスワード" required style="max-width:14em"><button class="btn btn-outline-danger">無効にする</button></form>
+    {% else %}<div class="small text-muted">あなたの権限では必須のため、無効にできません。</div>{% endif %}
+  {% else %}
+    <p class="small">パスワードが漏れても、本人のスマホがなければログインできないようにします。院外・社外からも使う場合や、管理者アカウントには設定をおすすめします。</p>
+    <form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="action" value="2fa_start"><button class="btn btn-primary">設定を始める</button></form>
+  {% endif %}
+</div></div></div>
+<div class="col-12"><div class="card"><div class="card-header d-flex justify-content-between align-items-center">ログイン中の端末
+  <form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="action" value="logout_others"><button class="btn btn-sm btn-outline-secondary">ほかの端末をログアウト</button></form></div>
+  <ul class="list-group list-group-flush small">
+  {% for s in sessions %}<li class="list-group-item d-flex justify-content-between gap-2">
+    <span class="text-truncate">{{ s.user_agent[:80] or '不明な端末' }}{% if s.shared %} <span class="badge text-bg-light border">共有端末</span>{% endif %}{% if s.token == current %} <span class="badge text-bg-primary">この端末</span>{% endif %}</span>
+    <span class="text-muted text-nowrap">{{ s.ip }} ・ {{ (s.last_seen or s.created_at)|dtfmt('%m/%d %H:%M') }}</span></li>{% endfor %}
+  </ul></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if secret %}
+<script src="{{ R }}/static/vendor/qrcode.js"></script>
+<script>(function () { var q = qrcode(0, 'M'); q.addData({{ uri|tojson }}); q.make(); document.getElementById('qr').innerHTML = q.createSvgTag(4, 0); })();</script>
+{% endif %}
+{% endblock %}

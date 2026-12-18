@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}帳票{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="d-flex gap-2 mb-2 flex-wrap align-items-center">
+  <a href="{{ R }}/admin/templates/new" class="btn btn-primary btn-sm">＋ 新しい帳票</a>
+  <a href="{{ R }}/admin/packs" class="btn btn-outline-secondary btn-sm">業種パックから追加</a>
+  <form method="post" action="{{ R }}/admin/templates/import" enctype="multipart/form-data" class="d-flex gap-1 ms-md-auto">
+    <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="file" name="file" accept=".csv" class="form-control form-control-sm" required>
+    <button class="btn btn-outline-primary btn-sm text-nowrap" title="今使っているExcel日報をCSV保存して読み込むと、列見出しから項目を作ります">Excel様式(CSV)から作成</button></form>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0 align-middle">
+<thead><tr><th>帳票名</th><th>種別</th><th>単位</th><th>提出ルール</th><th>利用部署</th><th>版</th><th>承認</th><th>顧客向け</th><th>報告数</th><th></th></tr></thead><tbody>
+{% for t in tpls %}<tr class="{{ 'text-muted' if not t.active }}">
+<td>{{ t.name }}{% if not t.active %} <span class="badge bg-secondary">停止</span>{% endif %}{% if t.pack %} <small class="text-muted">{{ t.pack }}</small>{% endif %}</td>
+<td>{{ t.kind_label }}</td><td class="small">{{ '部署で1件' if t.scope == 'department' else '個人' }}</td>
+<td class="small">{{ {'daily':'毎日','weekly':'毎週','monthly':'毎月'}.get(t.rule.freq, '—') }}</td>
+<td class="small">{% if t.departments %}{{ depts|selectattr('id','in',t.departments)|map(attribute='name')|join('、') }}{% else %}<span class="{{ 'text-danger' if t.rule.freq != 'none' }}">全部署</span>{% endif %}</td>
+<td>{{ t.current_version }}</td>
+<td class="small">{{ ('全体設定' if t.approval_steps is none else (t.approval_steps|join('→') or 'なし')) }}</td>
+<td>{{ '○' if t.customer_report }}</td><td>{{ counts[t.id] }}</td>
+<td class="text-nowrap"><a href="{{ R }}/admin/templates/{{ t.id }}" class="btn btn-sm btn-outline-primary">編集</a>
+  <a href="{{ R }}/admin/templates/{{ t.id }}/preview" class="btn btn-sm btn-outline-secondary">プレビュー</a>
+  <form method="post" action="{{ R }}/admin/templates/{{ t.id }}/copy" class="d-inline"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-sm btn-link">複製</button></form></td></tr>
+{% endfor %}</tbody></table></div></div>
+<p class="small text-muted mt-2">業種パックを複数入れた場合は、各帳票の「利用部署」を設定してください（提出ルールのある帳票が「全部署」のままだと、全職員に提出チェックがかかります）。<br>帳票を変更しても、すでに書かれた報告は作成時の様式（版）のまま表示・出力されます。</p>
+{% endblock %}

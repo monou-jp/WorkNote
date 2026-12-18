@@ -1,0 +1,753 @@
+{
+ "format": "worknote-pack/1",
+ "pack": {
+  "id": "medical",
+  "name": "医療機関パック",
+  "version": "1.0",
+  "description": "病院・クリニック向け。病棟日報（部署で1件）・当直日誌・部門業務日報・リハビリ日報・部署月報・会議/委員会報告。患者の個人情報を書かない様式です。",
+  "author": "門王 (monou.jp)",
+  "license": "MIT"
+ },
+ "master_types": [
+  {
+   "key": "meeting",
+   "name": "会議・委員会"
+  }
+ ],
+ "templates": [
+  {
+   "name": "病棟日報",
+   "kind": "daily",
+   "scope": "department",
+   "icon": "bed",
+   "submit_rule": {
+    "freq": "daily",
+    "weekdays": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "approval_steps": [
+    "看護師長確認"
+   ],
+   "description": "病棟で1日1件。部署の誰でも書き継げます。",
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "日付",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "leader",
+      "label": "記入責任者",
+      "type": "text",
+      "default": "me",
+      "width": "half"
+     },
+     {
+      "key": "h_census",
+      "label": "患者数",
+      "type": "heading"
+     },
+     {
+      "key": "inpatients",
+      "label": "在院患者数",
+      "type": "number",
+      "unit": "名",
+      "min": 0,
+      "required": true,
+      "width": "half"
+     },
+     {
+      "key": "admissions",
+      "label": "新入院",
+      "type": "number",
+      "unit": "名",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "discharges",
+      "label": "退院",
+      "type": "number",
+      "unit": "名",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "transfers",
+      "label": "転入・転出",
+      "type": "number",
+      "unit": "名",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "severe",
+      "label": "重症者数",
+      "type": "number",
+      "unit": "名",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "surgeries",
+      "label": "手術件数",
+      "type": "number",
+      "unit": "件",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "h_staff",
+      "label": "勤務体制",
+      "type": "heading"
+     },
+     {
+      "key": "staffing",
+      "label": "勤務人数",
+      "type": "table",
+      "columns": [
+       {
+        "key": "shift",
+        "label": "勤務帯",
+        "type": "select",
+        "options": [
+         "日勤",
+         "準夜",
+         "深夜",
+         "夜勤"
+        ]
+       },
+       {
+        "key": "nurses",
+        "label": "看護師",
+        "type": "number"
+       },
+       {
+        "key": "aides",
+        "label": "看護補助者",
+        "type": "number"
+       }
+      ]
+     },
+     {
+      "key": "h_safety",
+      "label": "安全・感染",
+      "type": "heading"
+     },
+     {
+      "key": "incidents",
+      "label": "インシデント・ヒヤリハット報告件数",
+      "type": "number",
+      "unit": "件",
+      "min": 0,
+      "width": "half",
+      "help": "件数のみ。詳細はインシデント報告システムへ"
+     },
+     {
+      "key": "falls",
+      "label": "転倒・転落",
+      "type": "number",
+      "unit": "件",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "infection",
+      "label": "感染症の発生",
+      "type": "select",
+      "options": [
+       "なし",
+       "あり"
+      ],
+      "default": "なし",
+      "width": "half"
+     },
+     {
+      "key": "infection_detail",
+      "label": "感染症の状況",
+      "type": "textarea",
+      "required": true,
+      "show_if": {
+       "field": "infection",
+       "op": "eq",
+       "value": "あり"
+      },
+      "help": "患者氏名・ID・生年月日など個人を特定できる情報は書かないでください"
+     },
+     {
+      "key": "events",
+      "label": "主な出来事・特記事項",
+      "type": "textarea",
+      "help": "患者氏名・ID・生年月日など個人を特定できる情報は書かないでください"
+     },
+     {
+      "key": "issues",
+      "label": "申し送り・相談",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal",
+      "help": "社内向け。記入すると申し送りとして登録され、解決まで追跡されます",
+      "phrases": [
+       "特になし"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "当直日誌",
+   "kind": "daily",
+   "icon": "moon",
+   "description": "医師当直・事務当直・看護管理当直の記録",
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "当直日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "duty",
+      "label": "当直区分",
+      "type": "select",
+      "options": [
+       "医師当直",
+       "看護管理当直",
+       "事務当直"
+      ],
+      "required": true
+     },
+     {
+      "key": "worktime",
+      "label": "当直時間",
+      "type": "duration",
+      "count_work": true
+     },
+     {
+      "key": "h_count",
+      "label": "件数",
+      "type": "heading"
+     },
+     {
+      "key": "er_walkin",
+      "label": "救急外来（独歩）",
+      "type": "number",
+      "unit": "件",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "er_ambulance",
+      "label": "救急車受入",
+      "type": "number",
+      "unit": "件",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "er_refused",
+      "label": "受入不可",
+      "type": "number",
+      "unit": "件",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "admitted",
+      "label": "時間外入院",
+      "type": "number",
+      "unit": "件",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "calls",
+      "label": "電話対応",
+      "type": "number",
+      "unit": "件",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "log",
+      "label": "対応記録",
+      "type": "table",
+      "columns": [
+       {
+        "key": "time",
+        "label": "時刻",
+        "type": "text"
+       },
+       {
+        "key": "kind",
+        "label": "区分",
+        "type": "select",
+        "options": [
+         "救急",
+         "病棟",
+         "電話",
+         "設備",
+         "警備",
+         "その他"
+        ]
+       },
+       {
+        "key": "content",
+        "label": "内容・対応",
+        "type": "text"
+       }
+      ],
+      "help": "患者氏名・ID・生年月日など個人を特定できる情報は書かないでください"
+     },
+     {
+      "key": "refused_reason",
+      "label": "受入不可の理由",
+      "type": "textarea",
+      "show_if": {
+       "field": "er_refused",
+       "op": "gt",
+       "value": 0
+      }
+     },
+     {
+      "key": "facility",
+      "label": "設備・警備の異常",
+      "type": "select",
+      "options": [
+       "なし",
+       "あり"
+      ],
+      "default": "なし",
+      "width": "half"
+     },
+     {
+      "key": "facility_detail",
+      "label": "設備・警備の内容",
+      "type": "textarea",
+      "show_if": {
+       "field": "facility",
+       "op": "eq",
+       "value": "あり"
+      }
+     },
+     {
+      "key": "issues",
+      "label": "翌日への申し送り",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal",
+      "help": "社内向け。記入すると申し送りとして登録され、解決まで追跡されます",
+      "phrases": [
+       "特になし"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "部門業務日報",
+   "kind": "daily",
+   "icon": "clipboard",
+   "description": "医事・総務・薬剤・検査・放射線などの業務日報",
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "worktime",
+      "label": "作業時間",
+      "type": "duration",
+      "required": true,
+      "count_work": true,
+      "help": "開始・終了ボタンでも記録できます"
+     },
+     {
+      "key": "today_plan",
+      "label": "今日の予定",
+      "type": "textarea",
+      "carry_from": "tomorrow",
+      "help": "前日の「明日の予定」が自動で入ります"
+     },
+     {
+      "key": "tasks",
+      "label": "業務内容",
+      "type": "table",
+      "required": true,
+      "columns": [
+       {
+        "key": "category",
+        "label": "区分",
+        "type": "select",
+        "options": [
+         "定型業務",
+         "窓口・対応",
+         "会議・委員会",
+         "教育・研修",
+         "改善活動",
+         "その他"
+        ]
+       },
+       {
+        "key": "content",
+        "label": "内容",
+        "type": "text"
+       },
+       {
+        "key": "minutes",
+        "label": "時間(分)",
+        "type": "number"
+       }
+      ]
+     },
+     {
+      "key": "handled",
+      "label": "対応件数",
+      "type": "number",
+      "unit": "件",
+      "min": 0,
+      "width": "half",
+      "help": "窓口・問合せ・検査件数など部門の主な件数"
+     },
+     {
+      "key": "achievement",
+      "label": "成果・改善",
+      "type": "textarea"
+     },
+     {
+      "key": "issues",
+      "label": "課題・相談",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal",
+      "help": "社内向け。記入すると申し送りとして登録され、解決まで追跡されます",
+      "phrases": [
+       "特になし"
+      ]
+     },
+     {
+      "key": "tomorrow",
+      "label": "明日の予定",
+      "type": "textarea"
+     },
+     {
+      "key": "condition",
+      "label": "コンディション",
+      "type": "select",
+      "options": [
+       "良好",
+       "普通",
+       "少し不調",
+       "不調"
+      ],
+      "restricted": true,
+      "width": "half",
+      "help": "本人と上長だけが見られます。困りごとの早期発見に使います"
+     }
+    ]
+   }
+  },
+  {
+   "name": "リハビリ部門日報",
+   "kind": "daily",
+   "icon": "activity",
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "worktime",
+      "label": "作業時間",
+      "type": "duration",
+      "required": true,
+      "count_work": true,
+      "help": "開始・終了ボタンでも記録できます"
+     },
+     {
+      "key": "units",
+      "label": "実施単位数",
+      "type": "number",
+      "unit": "単位",
+      "min": 0,
+      "required": true,
+      "width": "half"
+     },
+     {
+      "key": "patients",
+      "label": "担当患者数",
+      "type": "number",
+      "unit": "名",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "new_patients",
+      "label": "新規",
+      "type": "number",
+      "unit": "名",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "discharge_plans",
+      "label": "退院前訪問・指導",
+      "type": "number",
+      "unit": "件",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "conferences",
+      "label": "カンファレンス・会議",
+      "type": "multiselect",
+      "options": [
+       "病棟カンファ",
+       "退院前カンファ",
+       "リハ会議",
+       "委員会",
+       "なし"
+      ]
+     },
+     {
+      "key": "notes",
+      "label": "特記事項",
+      "type": "textarea",
+      "help": "患者氏名・ID・生年月日など個人を特定できる情報は書かないでください"
+     },
+     {
+      "key": "issues",
+      "label": "申し送り",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal",
+      "help": "社内向け。記入すると申し送りとして登録され、解決まで追跡されます",
+      "phrases": [
+       "特になし"
+      ]
+     },
+     {
+      "key": "condition",
+      "label": "コンディション",
+      "type": "select",
+      "options": [
+       "良好",
+       "普通",
+       "少し不調",
+       "不調"
+      ],
+      "restricted": true,
+      "width": "half",
+      "help": "本人と上長だけが見られます。困りごとの早期発見に使います"
+     }
+    ]
+   }
+  },
+  {
+   "name": "部署月報",
+   "kind": "monthly",
+   "scope": "department",
+   "icon": "chart",
+   "submit_rule": {
+    "freq": "monthly",
+    "due_days": 7
+   },
+   "approval_steps": [
+    "部門長確認"
+   ],
+   "description": "部署で月1件。日報の数値を自動で集計して下書きにできます。",
+   "schema": {
+    "fields": [
+     {
+      "key": "summary",
+      "label": "今月の主な実績",
+      "type": "textarea",
+      "required": true
+     },
+     {
+      "key": "numbers",
+      "label": "数値の実績",
+      "type": "textarea",
+      "help": "「日報から下書き」で日報の数値が集計されます"
+     },
+     {
+      "key": "kpi",
+      "label": "目標と実績",
+      "type": "textarea"
+     },
+     {
+      "key": "bed_rate",
+      "label": "病床稼働率",
+      "type": "number",
+      "unit": "%",
+      "min": 0,
+      "max": 200,
+      "width": "half"
+     },
+     {
+      "key": "los",
+      "label": "平均在院日数",
+      "type": "number",
+      "unit": "日",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "safety",
+      "label": "医療安全・感染対策の取り組み",
+      "type": "textarea"
+     },
+     {
+      "key": "improvement",
+      "label": "業務改善・委員会活動",
+      "type": "textarea"
+     },
+     {
+      "key": "issues",
+      "label": "課題と対策",
+      "type": "textarea"
+     },
+     {
+      "key": "next_month",
+      "label": "来月の目標",
+      "type": "textarea",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "会議・委員会報告",
+   "kind": "other",
+   "primary_master": "meeting",
+   "icon": "users",
+   "approval_steps": [],
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "開催日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "meeting",
+      "label": "会議・委員会",
+      "type": "master",
+      "master": "meeting",
+      "required": true,
+      "primary": true
+     },
+     {
+      "key": "worktime",
+      "label": "時間",
+      "type": "duration",
+      "count_work": false
+     },
+     {
+      "key": "attendees",
+      "label": "出席者",
+      "type": "textarea"
+     },
+     {
+      "key": "agenda",
+      "label": "議題と内容",
+      "type": "table",
+      "columns": [
+       {
+        "key": "topic",
+        "label": "議題",
+        "type": "text"
+       },
+       {
+        "key": "summary",
+        "label": "内容",
+        "type": "text"
+       }
+      ]
+     },
+     {
+      "key": "decisions",
+      "label": "決定事項",
+      "type": "textarea",
+      "required": true
+     },
+     {
+      "key": "todo",
+      "label": "宿題事項（担当・期限）",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal"
+     },
+     {
+      "key": "files",
+      "label": "資料",
+      "type": "file"
+     },
+     {
+      "key": "next_date",
+      "label": "次回開催",
+      "type": "date",
+      "width": "half"
+     }
+    ]
+   }
+  }
+ ],
+ "phrases": [],
+ "sample": {
+  "masters": [
+   {
+    "type": "meeting",
+    "code": "M-01",
+    "name": "医療安全管理委員会"
+   },
+   {
+    "type": "meeting",
+    "code": "M-02",
+    "name": "院内感染対策委員会"
+   },
+   {
+    "type": "meeting",
+    "code": "M-03",
+    "name": "褥瘡対策委員会"
+   },
+   {
+    "type": "meeting",
+    "code": "M-04",
+    "name": "運営会議"
+   },
+   {
+    "type": "meeting",
+    "code": "M-05",
+    "name": "看護部会議"
+   }
+  ]
+ }
+}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}バックアップ・取込{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="row g-3">
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">バックアップ</div><div class="card-body">
+  <form method="post" action="{{ R }}/admin/backup/create" class="mb-3"><input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label class="small me-2"><input type="checkbox" name="files" value="1" checked> 写真・添付ファイルも含める</label>
+    <button class="btn btn-primary btn-sm">今すぐバックアップ</button></form>
+  <ul class="list-group small">{% for b in backups %}
+    <li class="list-group-item d-flex justify-content-between"><span>{{ b.name }}<br><span class="text-muted">{{ b.mtime|dtfmt }}・{{ (b.size/1024/1024)|round(1) }}MB</span></span>
+      <a href="{{ R }}/admin/backup/download/{{ b.name }}" class="btn btn-sm btn-outline-secondary align-self-center">ダウンロード</a></li>
+  {% else %}<li class="list-group-item text-muted">まだありません</li>{% endfor %}</ul>
+  <div class="small text-muted mt-2">自動バックアップはサーバで <code>python manage.py backup --keep 14</code> を毎日実行してください（cron）。<br>
+    リストアは <code>python manage.py restore ファイル.zip</code>（現在のデータは退避されてから置き換わります）。<br>
+    ZIP には秘密鍵・設定・個人情報が含まれます。復元前にサービスを停止し、設定と鍵は別途戻してください。<br>バックアップは別の場所（NAS・外付けディスク等）にも保管してください。</div>
+</div></div></div>
+<div class="col-lg-6"><div class="card mb-3"><div class="card-header">CSV取込（移行）</div><div class="card-body small">
+  <ul>
+    <li>職員 → <a href="{{ R }}/admin/users">職員</a>画面</li>
+    <li>現場・顧客などのマスタ → <a href="{{ R }}/admin/masters">マスタ</a>画面</li>
+    <li>Excel日報の様式 → <a href="{{ R }}/admin/templates">帳票</a>画面「Excel様式(CSV)から作成」</li>
+    <li>過去の日報データ → 各帳票の編集画面「過去の日報をCSVから取込」</li>
+    <li>勤怠打刻 → <a href="{{ R }}/attendance">勤怠との差の確認</a></li>
+  </ul>
+  <div class="fw-bold mt-2">予定の一括登録</div>
+  <form method="post" action="{{ R }}/admin/schedules/import" enctype="multipart/form-data" class="d-flex gap-1 mt-1"><input type="hidden" name="_csrf" value="{{ csrf }}">
+    <input type="file" name="file" accept=".csv" class="form-control form-control-sm" required><button class="btn btn-outline-primary btn-sm text-nowrap">予定CSV取込</button></form>
+  <div class="text-muted mt-1">列：日付, ユーザーID, 内容, 開始, 終了, マスタ種別キー, マスタ名またはコード, テンプレート名</div>
+  <div class="mt-2">CSVは Excel の「CSV UTF-8」または通常の「CSV」（Shift_JIS）のどちらでも読み込めます。</div>
+</div></div></div>
+</div>
+{% endblock %}

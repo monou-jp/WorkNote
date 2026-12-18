@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}自分の目標{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>自分の目標</h1><div class="sub">{{ period }} の目標と、日報から集計した実績です</div></div>
+  <form class="no-print"><input type="month" name="ym" value="{{ period }}" class="form-control form-control-sm" onchange="this.form.submit()"></form></div>
+<div class="row g-3">
+{% for r in rows %}
+<div class="col-sm-6 col-lg-4"><div class="stat">
+  <div class="l">{{ r.template.name }}{% if r.target_obj.department_id %}（{{ r.who }}）{% endif %}</div>
+  <div class="fw-bold">{{ r.label }}</div>
+  <div class="n">{{ fmt(r.actual) }}<small>/ {{ fmt(r.target, r.unit) }}</small></div>
+  <div class="bar-bg mt-1"><div class="bar {{ 'ok' if r.rate and r.rate >= 100 }}" style="width:{{ [r.rate or 0, 100]|min }}%"></div></div>
+  <div class="small text-muted mt-1">達成率 {{ (r.rate ~ '%') if r.rate is not none else '—' }}</div>
+</div></div>
+{% else %}<div class="col-12"><div class="empty">{{ icon('target') }}この月の目標は設定されていません</div></div>{% endfor %}
+</div>
+{% endblock %}

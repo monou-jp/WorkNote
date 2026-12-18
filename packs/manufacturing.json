@@ -1,0 +1,314 @@
+{
+ "format": "worknote-pack/1",
+ "pack": {
+  "id": "manufacturing",
+  "name": "製造業パック",
+  "version": "1.0",
+  "description": "工程別の作業実績日報、不良・設備トラブル報告。集計軸は「工程」「製品」。",
+  "author": "門王 (monou.jp)",
+  "license": "MIT"
+ },
+ "master_types": [
+  {
+   "key": "process",
+   "name": "工程"
+  },
+  {
+   "key": "product",
+   "name": "製品"
+  }
+ ],
+ "templates": [
+  {
+   "name": "作業実績日報",
+   "kind": "daily",
+   "primary_master": "process",
+   "icon": "factory",
+   "submit_rule": {
+    "freq": "daily",
+    "weekdays": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "process",
+      "label": "工程・ライン",
+      "type": "master",
+      "master": "process",
+      "required": true,
+      "primary": true,
+      "carry": true
+     },
+     {
+      "key": "shift",
+      "label": "勤務帯",
+      "type": "select",
+      "options": [
+       "日勤",
+       "夜勤",
+       "早番",
+       "遅番"
+      ],
+      "carry": true,
+      "width": "half"
+     },
+     {
+      "key": "worktime",
+      "label": "作業時間",
+      "type": "duration",
+      "required": true,
+      "count_work": true,
+      "help": "開始・終了ボタンでも記録できます"
+     },
+     {
+      "key": "results",
+      "label": "生産実績",
+      "type": "table",
+      "required": true,
+      "carry": true,
+      "columns": [
+       {
+        "key": "product",
+        "label": "製品",
+        "type": "text"
+       },
+       {
+        "key": "lot",
+        "label": "ロット",
+        "type": "text"
+       },
+       {
+        "key": "plan",
+        "label": "計画数",
+        "type": "number"
+       },
+       {
+        "key": "done",
+        "label": "実績数",
+        "type": "number"
+       },
+       {
+        "key": "ng",
+        "label": "不良数",
+        "type": "number"
+       }
+      ]
+     },
+     {
+      "key": "downtime",
+      "label": "停止時間",
+      "type": "number",
+      "unit": "分",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "downtime_reason",
+      "label": "停止理由",
+      "type": "select",
+      "options": [
+       "段取替え",
+       "設備故障",
+       "材料待ち",
+       "品質確認",
+       "その他"
+      ],
+      "show_if": {
+       "field": "downtime",
+       "op": "filled"
+      }
+     },
+     {
+      "key": "notes",
+      "label": "作業メモ",
+      "type": "textarea"
+     },
+     {
+      "key": "issues",
+      "label": "問題点・引継ぎ",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal",
+      "help": "社内向け。記入すると申し送りとして登録され、解決まで追跡されます",
+      "phrases": [
+       "特になし"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "不良・設備トラブル報告",
+   "kind": "work",
+   "primary_master": "process",
+   "approval_steps": [
+    "係長確認",
+    "品質保証"
+   ],
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "occurred_at",
+      "label": "発生時刻",
+      "type": "time",
+      "default": "now",
+      "width": "half"
+     },
+     {
+      "key": "trouble_type",
+      "label": "区分",
+      "type": "select",
+      "required": true,
+      "options": [
+       "品質不良",
+       "設備故障",
+       "チョコ停",
+       "安全",
+       "その他"
+      ]
+     },
+     {
+      "key": "process",
+      "label": "工程・ライン",
+      "type": "master",
+      "master": "process",
+      "required": true,
+      "primary": true
+     },
+     {
+      "key": "product",
+      "label": "製品",
+      "type": "master",
+      "master": "product"
+     },
+     {
+      "key": "equipment",
+      "label": "設備名",
+      "type": "text",
+      "show_if": {
+       "field": "trouble_type",
+       "op": "in",
+       "value": [
+        "設備故障",
+        "チョコ停"
+       ]
+      }
+     },
+     {
+      "key": "ng_qty",
+      "label": "不良数",
+      "type": "number",
+      "unit": "個",
+      "show_if": {
+       "field": "trouble_type",
+       "op": "eq",
+       "value": "品質不良"
+      }
+     },
+     {
+      "key": "description",
+      "label": "現象",
+      "type": "textarea",
+      "required": true
+     },
+     {
+      "key": "cause",
+      "label": "推定原因",
+      "type": "textarea"
+     },
+     {
+      "key": "countermeasure",
+      "label": "処置・対策",
+      "type": "textarea"
+     },
+     {
+      "key": "status",
+      "label": "対策状況",
+      "type": "select",
+      "options": [
+       "暫定対策済",
+       "恒久対策待ち",
+       "完了"
+      ],
+      "default": "暫定対策済"
+     },
+     {
+      "key": "downtime",
+      "label": "停止時間",
+      "type": "number",
+      "unit": "分",
+      "min": 0
+     },
+     {
+      "key": "photos",
+      "label": "写真",
+      "type": "photo"
+     },
+     {
+      "key": "issues",
+      "label": "未解決事項",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal",
+      "help": "社内向け。記入すると申し送りとして登録され、解決まで追跡されます",
+      "phrases": [
+       "特になし"
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "phrases": [],
+ "sample": {
+  "masters": [
+   {
+    "type": "process",
+    "code": "L1",
+    "name": "第1ライン（プレス）"
+   },
+   {
+    "type": "process",
+    "code": "L2",
+    "name": "第2ライン（溶接）"
+   },
+   {
+    "type": "process",
+    "code": "L3",
+    "name": "検査・梱包"
+   },
+   {
+    "type": "product",
+    "code": "P-100",
+    "name": "ブラケットA"
+   },
+   {
+    "type": "product",
+    "code": "P-200",
+    "name": "フレームB"
+   }
+  ]
+ }
+}

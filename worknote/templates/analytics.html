@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}集計・分析{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>集計・分析</h1></div></div>
+<form class="card card-body mb-3 no-print"><div class="row g-2">
+  <div class="col-6 col-md-2"><input type="date" name="from" value="{{ start }}" class="form-control"></div>
+  <div class="col-6 col-md-2"><input type="date" name="to" value="{{ end }}" class="form-control"></div>
+  <div class="col-6 col-md-2"><select name="axis" class="form-select">{% for k, v in axes.items() %}<option value="{{ k }}" {{ 'selected' if axis == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><select name="mtype" class="form-select"><option value="">集計軸の種類すべて</option>{% for t in mtypes %}<option value="{{ t.key }}" {{ 'selected' if q.get('mtype') == t.key }}>{{ t.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><select name="template" class="form-select"><option value="">帳票すべて</option>{% for t in templates %}<option value="{{ t.id }}" {{ 'selected' if q.get('template') == t.id|string }}>{{ t.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2 d-flex gap-1"><button class="btn btn-primary flex-grow-1">集計</button>
+    <a class="btn btn-outline-secondary" href="?{{ request.query_string }}&format=csv">CSV</a></div>
+</div>
+<div class="d-flex gap-1 mt-2 flex-wrap small">
+  {% set t = today %}
+  <a class="btn btn-sm btn-light" href="?from={{ t.replace(day=1) }}&to={{ t }}&axis={{ axis }}">今月</a>
+  <a class="btn btn-sm btn-light" href="?from={{ (t.replace(day=1) - t.resolution).replace(day=1) }}&to={{ t.replace(day=1) - t.resolution }}&axis={{ axis }}">先月</a>
+  <a class="btn btn-sm btn-light" href="?from={{ t.replace(month=1, day=1) }}&to={{ t }}&axis={{ axis }}">今年</a>
+</div></form>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card card-body text-center"><div class="small text-muted">作業時間 合計</div><div class="fs-4 fw-bold">{{ (total_min/60)|round(1) }}h</div></div></div>
+  <div class="col-6 col-md-3"><div class="card card-body text-center"><div class="small text-muted">報告件数</div><div class="fs-4 fw-bold">{{ rows|sum(attribute='count') }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card card-body text-center"><div class="small text-muted">原価の目安</div><div class="fs-4 fw-bold">{{ '{:,}'.format(total_cost) }}円</div></div></div>
+  <div class="col-6 col-md-3"><div class="card card-body text-center"><div class="small text-muted">集計単位</div><div class="fs-6 fw-bold mt-2">{{ axes[axis] }}</div></div></div>
+</div>
+
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+<thead><tr><th>{{ axes[axis] }}</th><th style="width:30%"></th><th class="text-end">件数</th><th class="text-end">作業時間</th>
+  {% if axis == 'master' %}<th class="text-end">予定工数</th>{% endif %}<th class="text-end">原価目安</th><th class="text-end">人数</th></tr></thead>
+<tbody>{% for r in rows %}
+<tr><td>{% if axis == 'master' and r.id %}<a href="{{ R }}/analytics/master/{{ r.id }}">{{ r.label }}</a> <small class="text-muted">{{ r.type }}</small>{% elif axis == 'date' %}{{ r.label|jdate('%m/%d') }}{% else %}{{ r.label }}{% endif %}</td>
+  <td><div class="bar-bg"><div class="bar" style="width:{{ (r.minutes / maxmin * 100)|round }}%"></div></div></td>
+  <td class="text-end">{{ r.count }}</td><td class="text-end">{{ r.hours }}h</td>
+  {% if axis == 'master' %}<td class="text-end">{{ (r.planned_hours|int ~ 'h') if r.planned_hours else '' }}</td>{% endif %}
+  <td class="text-end">{{ '{:,}'.format(r.cost) }}</td><td class="text-end">{{ r.authors }}</td></tr>
+{% else %}<tr><td colspan="7" class="text-muted">データがありません</td></tr>{% endfor %}</tbody></table></div></div>
+
+{% if plans %}
+<div class="card mb-3"><div class="card-header">予定工数と実績（累計）</div><div class="card-body">
+{% for it, p in plans %}
+<div class="mb-2">
+  <div class="d-flex justify-content-between small"><a href="{{ R }}/analytics/master/{{ it.id }}">{{ it.name }}</a>
+    <span>{{ p.hours }}h / 予定 {{ p.planned|int }}h {% if p.rate is not none %}<b class="{{ 'text-danger' if p.rate > 100 else '' }}">（{{ p.rate }}%）</b>{% endif %}</span></div>
+  <div class="bar-bg"><div class="bar {{ 'over' if p.rate and p.rate > 100 }}" style="width:{{ [p.rate or 0, 100]|min }}%"></div></div>
+</div>
+{% endfor %}
+<div class="small text-muted">※ 原価の目安は「作業時間 × 時間単価（職員ごと、未設定なら全体設定）」です。</div>
+</div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ i.title }}{% endblock %}
+{% block content %}
+<a href="{{ R }}/issues" class="small">← 申し送り一覧</a>
+<div class="d-flex justify-content-between align-items-start mt-2 mb-2 gap-2">
+  <h1 class="h5 {{ 'prio-high' if i.priority == 'high' }}">{{ icon('alert') if i.priority == 'high' }} {{ i.title }}</h1>
+  <span class="badge {{ 'bg-success' if i.status == 'resolved' else 'bg-warning text-dark' }}">{{ i.status_label }}</span>
+</div>
+<div class="card mb-3"><div class="kv">
+  <div class="k">登録</div><div class="v">{{ i.created_at|dtfmt }} {{ i.created_by.name if i.created_by }}</div>
+  {% if i.report %}<div class="k">元の報告</div><div class="v"><a href="{{ R }}/reports/{{ i.report.id }}">{{ i.report.title }}（{{ i.report.report_date|jdate('%m/%d') }}）</a></div>{% endif %}
+  {% if i.master_item %}<div class="k">対象</div><div class="v">{{ i.master_item.type.name }}：{{ i.master_item.name }}</div>{% endif %}
+  {% if i.category %}<div class="k">分類</div><div class="v">{{ i.category }}</div>{% endif %}
+  <div class="k">担当</div><div class="v">{{ i.assignee.name if i.assignee else '未定' }}</div>
+  {% if i.body %}<div class="k">内容</div><div class="v">{{ i.body }}</div>{% endif %}
+  {% if i.resolved_at %}<div class="k">解決</div><div class="v">{{ i.resolved_at|dtfmt }} {{ i.resolved_by.name if i.resolved_by }}{% if i.resolution %}<br>{{ i.resolution }}{% endif %}</div>{% endif %}
+</div></div>
+<div class="card mb-3"><div class="card-header">経過</div><div class="card-body">
+  {% for n in notes %}<div class="mb-2 small"><b>{{ n.user.name if n.user }}</b> <span class="text-muted">{{ n.created_at|dtfmt('%m/%d %H:%M') }}</span><div>{{ n.body|nl2br }}</div></div>
+  {% else %}<div class="text-muted small mb-2">まだ記録はありません</div>{% endfor %}
+  <form method="post" class="row g-2">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <div class="col-12"><textarea name="note" class="form-control" rows="2" placeholder="対応内容・経過（解決にする場合は解決内容）"></textarea></div>
+    <div class="col-6 col-md-3"><select name="status" class="form-select">{% for k, v in ISSUE_STATUSES.items() %}<option value="{{ k }}" {{ 'selected' if i.status == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><select name="priority" class="form-select">{% for k, v in [('high','至急'),('normal','通常'),('low','低')] %}<option value="{{ k }}" {{ 'selected' if i.priority == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="col-8 col-md-4"><select name="assignee" class="form-select"><option value="">担当者なし</option>{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if i.assignee_id == u.id }}>{{ u.name }}</option>{% endfor %}</select></div>
+    <div class="col-4 col-md-2"><button class="btn btn-primary w-100">更新</button></div>
+  </form>
+</div></div>
+{% if related %}
+<div class="card"><div class="card-header">同じ対象の申し送り</div><div class="list-group list-group-flush">
+{% for x in related %}<a class="list-group-item list-group-item-action small" href="{{ R }}/issues/{{ x.id }}">{{ x.created_at|dtfmt('%m/%d') }} {{ x.title }} <span class="badge text-bg-light border">{{ x.status_label }}</span></a>{% endfor %}</div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}履歴：{{ r.title }}{% endblock %}
+{% block content %}
+<a href="{{ R }}/reports/{{ r.id }}" class="small">← 報告に戻る</a>
+<h1 class="h5 my-2">修正・承認の履歴</h1>
+<div class="small text-muted mb-3">{{ r.title }}（No.{{ r.id }}）</div>
+<div class="card mb-3"><div class="card-header">修正履歴</div>
+{% for rv, d in rows %}
+<div class="card-body border-bottom">
+  <div class="small"><b>{{ rv.created_at|dtfmt }}</b> {{ rv.user.name if rv.user }}{% if rv.reason %}・理由：{{ rv.reason }}{% endif %}</div>
+  <table class="table table-sm mt-2 mb-0"><thead><tr><th style="width:20%">項目</th><th>修正前</th><th>修正後</th></tr></thead><tbody>
+  {% for label, pair in d.items() %}
+  <tr><td>{{ label }}</td><td class="text-danger small" style="white-space:pre-wrap">{{ pair[0] if pair[0] is string else (pair[0]|tojson) }}</td>
+      <td class="text-success small" style="white-space:pre-wrap">{{ pair[1] if pair[1] is string else (pair[1]|tojson) }}</td></tr>
+  {% endfor %}</tbody></table>
+</div>
+{% else %}<div class="card-body text-muted small">提出後の修正はありません</div>{% endfor %}
+</div>
+<div class="card"><div class="card-header">承認履歴</div><ul class="list-group list-group-flush">
+{% for a in approvals %}<li class="list-group-item small">{{ a.created_at|dtfmt }} {{ a.user.name if a.user }}：{{ {'submit':'提出','approve':'承認','reject':'差し戻し','withdraw':'取り下げ'}[a.action] }} {{ a.step_name }} {{ a.comment }}</li>
+{% else %}<li class="list-group-item small text-muted">なし</li>{% endfor %}</ul></div>
+{% endblock %}

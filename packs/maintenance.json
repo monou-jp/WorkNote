@@ -1,0 +1,277 @@
+{
+ "format": "worknote-pack/1",
+ "pack": {
+  "id": "maintenance",
+  "name": "設備保守パック",
+  "version": "1.0",
+  "description": "点検・修理報告書（顧客向け報告書と社内控えを1回の入力で出し分け）。集計軸は「顧客」。",
+  "author": "門王 (monou.jp)",
+  "license": "MIT"
+ },
+ "master_types": [
+  {
+   "key": "customer",
+   "name": "顧客",
+   "is_customer": true
+  },
+  {
+   "key": "contract",
+   "name": "保守契約",
+   "has_plan": true
+  }
+ ],
+ "templates": [
+  {
+   "name": "点検・修理報告書",
+   "kind": "work",
+   "primary_master": "customer",
+   "customer_report": true,
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "customer",
+      "label": "顧客",
+      "type": "master",
+      "master": "customer",
+      "required": true,
+      "primary": true
+     },
+     {
+      "key": "contract",
+      "label": "保守契約",
+      "type": "master",
+      "master": "contract"
+     },
+     {
+      "key": "work_type",
+      "label": "作業区分",
+      "type": "select",
+      "required": true,
+      "options": [
+       "定期点検",
+       "修理",
+       "緊急対応",
+       "部品交換",
+       "設置・更新"
+      ]
+     },
+     {
+      "key": "equipment",
+      "label": "機器名・型式",
+      "type": "text",
+      "required": true,
+      "carry": true
+     },
+     {
+      "key": "serial",
+      "label": "製造番号",
+      "type": "text",
+      "width": "half"
+     },
+     {
+      "key": "worktime",
+      "label": "作業時間",
+      "type": "duration",
+      "required": true,
+      "count_work": true,
+      "help": "開始・終了ボタンでも記録できます"
+     },
+     {
+      "key": "travel",
+      "label": "移動時間",
+      "type": "duration",
+      "audience": "internal",
+      "count_work": true
+     },
+     {
+      "key": "checks",
+      "label": "点検項目",
+      "type": "checklist",
+      "items": [
+       "外観・異音・異臭",
+       "動作確認",
+       "安全装置",
+       "清掃・注油",
+       "消耗品の状態"
+      ],
+      "show_if": {
+       "field": "work_type",
+       "op": "in",
+       "value": [
+        "定期点検",
+        "設置・更新"
+       ]
+      }
+     },
+     {
+      "key": "measurements",
+      "label": "測定値",
+      "type": "table",
+      "columns": [
+       {
+        "key": "item",
+        "label": "測定項目",
+        "type": "text"
+       },
+       {
+        "key": "value",
+        "label": "測定値",
+        "type": "text"
+       },
+       {
+        "key": "std",
+        "label": "基準",
+        "type": "text"
+       },
+       {
+        "key": "judge",
+        "label": "判定",
+        "type": "select",
+        "options": [
+         "良",
+         "否"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "symptom",
+      "label": "故障内容",
+      "type": "textarea",
+      "show_if": {
+       "field": "work_type",
+       "op": "in",
+       "value": [
+        "修理",
+        "緊急対応"
+       ]
+      }
+     },
+     {
+      "key": "action",
+      "label": "実施内容",
+      "type": "textarea",
+      "required": true
+     },
+     {
+      "key": "parts",
+      "label": "交換部品",
+      "type": "table",
+      "columns": [
+       {
+        "key": "name",
+        "label": "部品名",
+        "type": "text"
+       },
+       {
+        "key": "qty",
+        "label": "数量",
+        "type": "number"
+       }
+      ]
+     },
+     {
+      "key": "parts_cost",
+      "label": "部品原価",
+      "type": "number",
+      "unit": "円",
+      "audience": "internal"
+     },
+     {
+      "key": "result",
+      "label": "結果",
+      "type": "select",
+      "required": true,
+      "options": [
+       "正常",
+       "要経過観察",
+       "要修理・要更新"
+      ]
+     },
+     {
+      "key": "recommendation",
+      "label": "ご提案・注意事項",
+      "type": "textarea",
+      "audience": "customer",
+      "show_if": {
+       "field": "result",
+       "op": "ne",
+       "value": "正常"
+      }
+     },
+     {
+      "key": "before_photos",
+      "label": "作業前写真",
+      "type": "photo"
+     },
+     {
+      "key": "after_photos",
+      "label": "作業後写真",
+      "type": "photo"
+     },
+     {
+      "key": "issues",
+      "label": "社内申し送り",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal",
+      "help": "社内向け。記入すると申し送りとして登録され、解決まで追跡されます",
+      "phrases": [
+       "特になし"
+      ]
+     },
+     {
+      "key": "internal_memo",
+      "label": "社内メモ",
+      "type": "textarea",
+      "audience": "internal",
+      "help": "顧客向け報告書には出ません"
+     },
+     {
+      "key": "customer_sign",
+      "label": "お客様確認サイン",
+      "type": "signature"
+     }
+    ]
+   },
+   "pdf_layout": {
+    "internal": {
+     "title": "点検・修理報告（社内控）"
+    },
+    "customer": {
+     "title": "点検・修理報告書"
+    }
+   }
+  }
+ ],
+ "phrases": [],
+ "sample": {
+  "masters": [
+   {
+    "type": "customer",
+    "code": "C-101",
+    "name": "丹波篠山温泉ホテル",
+    "email": "info@example.jp"
+   },
+   {
+    "type": "customer",
+    "code": "C-102",
+    "name": "株式会社ささやま食品"
+   },
+   {
+    "type": "contract",
+    "code": "K-2026-01",
+    "name": "空調保守（年4回）",
+    "planned_hours": 32
+   }
+  ]
+ }
+}

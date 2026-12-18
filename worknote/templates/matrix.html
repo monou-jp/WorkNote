@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}提出状況表{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>提出状況表</h1><div class="sub">◎承認済 ○提出済 下＝下書き 差＝差し戻し ×＝未提出（赤は期限超過）</div></div>
+  {% if tpl %}<div class="d-flex gap-2 no-print">
+    <a class="btn btn-sm btn-outline-secondary" href="?template={{ tpl.id }}&ym={{ prev_m }}{% if dept %}&department={{ dept }}{% endif %}">{{ icon('left') }}</a>
+    <span class="fw-bold align-self-center">{{ y }}年{{ mo }}月</span>
+    <a class="btn btn-sm btn-outline-secondary" href="?template={{ tpl.id }}&ym={{ next_m }}{% if dept %}&department={{ dept }}{% endif %}">{{ icon('right') }}</a>
+    <a class="btn btn-sm btn-outline-secondary" href="?template={{ tpl.id }}&ym={{ '%04d-%02d'|format(y, mo) }}&format=csv{% if dept %}&department={{ dept }}{% endif %}">{{ icon('download') }} CSV</a>
+    <button class="btn btn-sm btn-outline-secondary" onclick="print()">{{ icon('print') }} 印刷</button></div>{% endif %}
+</div>
+{% if not tpl %}<div class="empty">提出ルールが設定された帳票がありません</div>{% else %}
+<form class="d-flex gap-2 mb-3 flex-wrap no-print"><input type="hidden" name="ym" value="{{ '%04d-%02d'|format(y, mo) }}">
+  <select name="template" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+    {% for t in tpls %}<option value="{{ t.id }}" {{ 'selected' if t.id == tpl.id }}>{{ t.name }}（{{ FREQ[t.rule.freq] }}）</option>{% endfor %}</select>
+  <select name="department" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()"><option value="">全部署</option>
+    {% for x in departments %}<option value="{{ x.id }}" {{ 'selected' if dept == x.id }}>{{ x.name }}</option>{% endfor %}</select>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-bordered table-sm matrix mb-0">
+<thead><tr><th>{{ '部署' if tpl.scope == 'department' else '氏名' }}</th>
+{% for s, e in mx.periods %}<th class="{{ 'wkend' if s.weekday() >= 5 and s == e }}">{% if s == e %}{{ s.day }}<br><small>{{ '月火水木金土日'[s.weekday()] }}</small>{% else %}{{ s.month }}/{{ s.day }}〜{% endif %}</th>{% endfor %}
+<th>提出率</th></tr></thead>
+<tbody>{% for row in mx.rows %}<tr><td>{{ row.target.name }}</td>
+{% for c in row.cells %}{% set s = mx.periods[loop.index0][0] %}<td class="{{ 'wkend' if s.weekday() >= 5 and mx.freq == 'daily' }}">
+  {%- if c is none -%}
+  {%- elif c[0] == 'missing' -%}<span class="c-miss {{ 'fw-bold' if c[2] }}">×</span>
+  {%- else -%}<a href="{{ R }}/reports/{{ c[1] }}" class="text-decoration-none {{ {'approved':'c-ok','submitted':'c-sub','draft':'c-draft','rejected':'c-rej'}[c[0]] }}">{{ {'approved':'◎','submitted':'○','draft':'下','rejected':'差'}[c[0]] }}</a>
+  {%- endif -%}</td>{% endfor %}
+<td class="{{ 'text-danger' if row.rate is not none and row.rate < 80 }}">{{ (row.rate ~ '%') if row.rate is not none else '—' }}</td></tr>
+{% else %}<tr><td colspan="40" class="text-muted">対象がありません</td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endblock %}

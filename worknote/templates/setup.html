@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}初期設定{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8" x-data="{step: 1, packs: ['general']}">
+<h1 class="h4 mb-1">WorkNote 初期設定</h1>
+<p class="text-muted">4つのステップで使い始められます。後からすべて管理画面で変更できます。</p>
+<div class="step-flow mb-3">
+  <template x-for="(n,i) in ['事業所','管理者','部署・職員','業種パック']">
+    <span class="s" :class="{'cur': step==i+1, 'done': step>i+1}" x-text="(i+1)+'. '+n"></span>
+  </template>
+</div>
+{% if errors %}<div class="alert alert-danger">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+<form method="post" action="{{ R }}/setup">
+<div class="card" x-show="step==1"><div class="card-body">
+  <label class="form-label fw-bold">事業所名（会社名・屋号）</label>
+  <input name="org_name" class="form-control form-control-lg" value="{{ form.org_name if form else '' }}" placeholder="例：株式会社丹波設備" required x-ref="org">
+  <div class="form-text">画面上部や報告書PDFに表示されます。</div>
+  <div class="text-end mt-3"><button type="button" class="btn btn-primary" @click="if ($refs.org.reportValidity()) step=2">次へ</button></div>
+</div></div>
+<div class="card" x-show="step==2" x-cloak><div class="card-body">
+  <p>システムを管理する人のアカウントを作ります。</p>
+  <div class="row g-2">
+    <div class="col-sm-6"><label class="form-label">ユーザーID（半角）</label><input name="admin_username" class="form-control" value="{{ form.admin_username if form else 'admin' }}" autocapitalize="off"></div>
+    <div class="col-sm-6"><label class="form-label">氏名</label><input name="admin_name" class="form-control" value="{{ form.admin_name if form else '' }}"></div>
+    <div class="col-sm-6"><label class="form-label">パスワード（8文字以上）</label><input name="admin_password" type="password" class="form-control" autocomplete="new-password"></div>
+  </div>
+  <div class="d-flex justify-content-between mt-3"><button type="button" class="btn btn-outline-secondary" @click="step=1">戻る</button><button type="button" class="btn btn-primary" @click="step=3">次へ</button></div>
+</div></div>
+<div class="card" x-show="step==3" x-cloak><div class="card-body">
+  <label class="form-label fw-bold">部署（1行に1つ）</label>
+  <textarea name="departments" class="form-control" rows="4" placeholder="工事部&#10;サービス部&#10;事務">{{ form.departments if form else '' }}</textarea>
+  <label class="form-label fw-bold mt-3">職員（1行に1名：ユーザーID,氏名,部署,権限）</label>
+  <textarea name="staff" class="form-control font-monospace" rows="6" placeholder="tanaka,田中 太郎,工事部,報告者&#10;yamada,山田 花子,工事部,承認者">{{ form.staff if form else '' }}</textarea>
+  <div class="form-text">権限は「報告者・承認者・閲覧者・管理者」。Excelからコピーした表（タブ区切り）もそのまま貼り付けできます。後から CSV で一括登録もできます。</div>
+  <label class="form-label mt-3">職員の初期パスワード（共通・8文字以上）</label>
+  <input name="staff_password" type="password" autocomplete="new-password" class="form-control" style="max-width:20em" placeholder="未入力なら後で管理画面から設定">
+  <div class="d-flex justify-content-between mt-3"><button type="button" class="btn btn-outline-secondary" @click="step=2">戻る</button><button type="button" class="btn btn-primary" @click="step=4">次へ</button></div>
+</div></div>
+<div class="card" x-show="step==4" x-cloak><div class="card-body">
+  <p class="fw-bold mb-2">使う業種パックを選んでください（複数可）</p>
+  <p class="small text-muted">帳票（報告様式）・集計軸・定型文のセットです。あとから追加・編集できます。</p>
+  {% for p in bundled %}
+  <label class="d-flex gap-2 border rounded p-2 mb-2 bg-white">
+    <input type="checkbox" class="form-check-input mt-1" name="packs" value="{{ p.id }}" x-model="packs">
+    <span><b>{{ p.name }}</b><br><small class="text-muted">{{ p.description }}</small><br>
+    <small>帳票：{{ p.templates|join('、') }}</small></span>
+  </label>
+  {% endfor %}
+  <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="sample_masters" value="1" id="sm" checked>
+    <label class="form-check-label" for="sm">見本のマスタ（現場・顧客などの例）も入れる</label></div>
+  <div class="d-flex justify-content-between mt-3"><button type="button" class="btn btn-outline-secondary" @click="step=3">戻る</button>
+    <button class="btn btn-accent btn-lg">設定を完了して始める</button></div>
+</div></div>
+</form>
+</div></div>
+{% endblock %}

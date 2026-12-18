@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}未送信の報告{% endblock %}
+{% block content %}
+<h1 class="h5 mb-2">未送信の報告（この端末内）</h1>
+<p class="small text-muted">圏外で保存した報告です。通信が戻ると自動で送信されます。ブラウザのデータを消去すると失われるため、早めに送信してください。</p>
+<div x-data="{items: [], busy: false, async load(){ this.items = await WNOutbox.all(); }, async send(it, draft){ this.busy = true; try { const r = await WNOutbox.sendOne(it, draft); if (r.ok) WN.toast('送信しました'); else alert(r.error); } catch(e) { alert('送信できませんでした：' + e.message); } this.busy = false; this.load(); WN.refreshOutbox(); }, async del(it){ if (confirm('この端末から削除します。送信されていない内容は失われます。')) { await WNOutbox.remove(it.uuid); this.load(); WN.refreshOutbox(); } } }" x-init="load()">
+  <template x-if="!items.length"><div class="alert alert-success">未送信の報告はありません。</div></template>
+  <template x-for="it in items" :key="it.uuid">
+    <div class="card mb-2"><div class="card-body">
+      <div class="fw-bold" x-text="it.title"></div>
+      <div class="small text-muted" x-text="'保存：' + new Date(it.created).toLocaleString('ja-JP') + '／写真 ' + Object.keys(it.attachments||{}).length + '枚・' + (it.action=='submit' ? '提出' : '一時保存')"></div>
+      <div class="small text-danger" x-show="it.error" x-text="'エラー：' + it.error"></div>
+      <div class="d-flex gap-2 mt-2">
+        <button class="btn btn-primary btn-sm" :disabled="busy || !navigator.onLine" @click="send(it, false)">今すぐ送信</button>
+        <button class="btn btn-outline-primary btn-sm" x-show="it.error" :disabled="busy" @click="send(it, true)">下書きとして送信</button>
+        <button class="btn btn-outline-danger btn-sm ms-auto" @click="del(it)">削除</button>
+      </div>
+    </div></div>
+  </template>
+</div>
+{% endblock %}

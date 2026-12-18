@@ -1,0 +1,6 @@
+<div class="page-head"><div><h1>管理</h1><div class="sub">帳票・職員・設定など、システム全体の管理</div></div></div>
+{% set p = request.path %}
+<ul class="nav nav-pills small mb-3 flex-wrap no-print">
+{% for href, label in [('/admin','概要'),('/admin/settings','設定'),('/admin/users','職員'),('/admin/departments','部署'),('/admin/masters','マスタ（集計軸）'),('/admin/templates','帳票'),('/admin/phrases','定型文'),('/admin/packs','業種パック'),('/admin/ai','AI'),('/admin/audit','操作ログ'),('/admin/backup','バックアップ・取込')] %}
+<li class="nav-item"><a class="nav-link py-1 {{ 'active' if p == href or (href != '/admin' and p.startswith(href)) }}" href="{{ R }}{{ href }}">{{ label }}</a></li>
+{% endfor %}</ul>

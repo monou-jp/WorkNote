@@ -1,0 +1,11 @@
+# Apache 2.4 + mod_rewrite. Keep instance and virtualenv outside DocumentRoot.
+DirectoryIndex index.cgi
+Options +ExecCGI -Indexes -MultiViews
+AddHandler cgi-script .cgi
+# SetEnv WORKNOTE_BASE_PATH /worknote
+# SetEnv WORKNOTE_INSTANCE /srv/private/worknote
+RewriteEngine On
+# Never serve physical files from this directory, including dotfiles and backups.
+RewriteRule ^index\.cgi$ - [L]
+RewriteRule (^|/)\. - [F,L]
+RewriteRule ^ index.cgi [QSA,L]

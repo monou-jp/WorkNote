@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}承認{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>承認待ち <small class="text-muted">{{ reports|length }}件</small></h1></div></div>
+{% if reports %}
+<form method="post" action="{{ R }}/reports/bulk-approve" x-data="{all:false}">
+<input type="hidden" name="_csrf" value="{{ csrf }}">
+<div class="list-group mb-3">
+{% for r in reports %}
+<div class="list-group-item d-flex gap-2 align-items-start">
+  <input type="checkbox" class="form-check-input mt-1" name="ids" value="{{ r.id }}" :checked="all">
+  <a href="{{ R }}/reports/{{ r.id }}" class="flex-grow-1 text-decoration-none text-body">
+    <div class="small text-muted">{{ r.report_date|jdate('%m/%d') }}・{{ r.author.name }}{% if r.department %}（{{ r.department.name }}）{% endif %}・提出 {{ r.submitted_at|dtfmt('%m/%d %H:%M') }}</div>
+    <div class="fw-semibold">{{ r.title }}</div>
+    {% if r.work_minutes %}<div class="small text-muted">作業 {{ r.work_minutes|hm }}</div>{% endif %}
+  </a>
+</div>
+{% endfor %}
+</div>
+<div class="d-flex gap-2 align-items-center">
+  <label class="small"><input type="checkbox" class="form-check-input" x-model="all"> すべて選択</label>
+  <button class="btn btn-success ms-auto" onclick="return confirm('選択した報告をまとめて承認しますか？')">選択した報告を承認</button>
+</div>
+</form>
+{% else %}<p class="text-muted">承認待ちの報告はありません。</p>{% endif %}
+{% endblock %}

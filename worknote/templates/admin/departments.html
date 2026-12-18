@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}部署{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="card mb-3" style="max-width:760px"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+<thead><tr><th>部署名</th><th>コード</th><th>並び順</th><th>有効</th><th>人数</th><th></th></tr></thead><tbody>
+{% for d in depts %}{% set fid = 'd' ~ d.id %}<tr>
+<td><input form="{{ fid }}" name="name" class="form-control form-control-sm" value="{{ d.name }}"></td><td><input form="{{ fid }}" name="code" class="form-control form-control-sm" value="{{ d.code }}" style="width:6em"></td>
+<td><input form="{{ fid }}" type="number" name="sort" class="form-control form-control-sm" value="{{ d.sort }}" style="width:5em"></td>
+<td><input form="{{ fid }}" type="checkbox" name="active" {{ 'checked' if d.active }}></td><td>{{ counts[d.id] }}</td>
+<td><form id="{{ fid }}" method="post"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="{{ d.id }}"><button class="btn btn-sm btn-outline-primary">保存</button></form></td></tr>{% endfor %}
+</tbody></table></div></div>
+<form method="post" class="d-flex gap-2" style="max-width:760px"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="action" value="add">
+  <input name="name" class="form-control" placeholder="新しい部署名" required><input name="code" class="form-control" placeholder="コード" style="max-width:8em"><button class="btn btn-primary text-nowrap">追加</button></form>
+{% endblock %}

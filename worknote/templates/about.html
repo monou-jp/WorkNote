@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}システム情報{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>システム情報</h1><div class="sub">WorkNote の動作環境と、環境ごとに使える機能</div></div></div>
+{% if info.demo %}
+<div class="alert alert-warning">
+  <b>このデモについて</b><br>
+  このデモのデータは毎日リセットされます。実際の個人情報を入力しないでください。
+</div>
+{% endif %}
+<div class="row g-3">
+<div class="col-lg-5"><div class="card h-100"><div class="card-header">{{ icon('server') }} 動作環境</div>
+<div class="kv">
+  <div class="k">バージョン</div><div class="v">WorkNote {{ info.version }}</div>
+  <div class="k">動作方式</div><div class="v">{% if info.mode == 'cgi' %}CGI（Apache等から呼び出し）{% else %}WSGIサーバ（常駐）{% endif %}</div>
+  <div class="k">Python</div><div class="v">{{ info.python }}</div>
+  <div class="k">データベース</div><div class="v">{{ info.db }}</div>
+  <div class="k">通信</div><div class="v">{{ 'HTTPS（暗号化）' if info.https else 'HTTP（オフライン入力・カメラ等はHTTPSが必要）' }}</div>
+  {% if user and user.role == 'admin' %}
+  <div class="k">定期処理</div><div class="v">{{ ('最終実行 ' ~ info.tasks_last_run[:16].replace('T',' ')) if info.tasks_last_run else '未実行' }}{% if info.auto_tasks %}<br><small class="text-muted">アクセス時の自動実行：ON</small>{% endif %}</div>
+  <div class="k">メール送信</div><div class="v">{{ '設定済み' if info.smtp else '未設定' }}</div>
+  <div class="k">AI機能</div><div class="v">{{ '有効' if info.ai else '無効（任意機能）' }}</div>
+  {% endif %}
+</div></div></div>
+<div class="col-lg-7"><div class="card h-100"><div class="card-header">{{ icon('info') }} 動作方式による違い</div>
+<div class="table-responsive"><table class="table table-sm mb-0 small align-middle">
+<thead><tr><th>機能</th><th class="text-center">WSGI（常駐）</th><th class="text-center">CGI</th></tr></thead>
+<tbody>
+<tr><td>日報・承認・集計・PDFなど基本機能</td><td class="text-center">○</td><td class="text-center">○</td></tr>
+<tr><td>画面の表示速度</td><td class="text-center">速い</td><td class="text-center">△ 1回0.3〜1秒程度</td></tr>
+<tr><td>定期処理（未提出の通知・まとめメール）</td><td class="text-center">○ cron</td><td class="text-center">○ cron または「アクセス時に自動実行」</td></tr>
+<tr><td>大きなファイルの添付</td><td class="text-center">○</td><td class="text-center">△ サーバのアップロード上限まで</td></tr>
+<tr><td>AIによる要約（時間のかかる処理）</td><td class="text-center">○</td><td class="text-center">△ サーバの実行時間制限で止まることあり</td></tr>
+<tr><td>同時利用の多い大規模運用</td><td class="text-center">○（PostgreSQL推奨）</td><td class="text-center">× 十数名程度まで推奨</td></tr>
+<tr><td>オフライン入力（PWA）</td><td class="text-center" colspan="2">HTTPS なら両方○</td></tr>
+</tbody></table></div></div></div>
+</div>
+<p class="small text-muted mt-3">WorkNote は <a href="https://monou.jp/" target="_blank" rel="noopener">門王</a> が開発しているオープンソース（AGPL-3.0-or-later）です。導入・カスタマイズのご相談は <a href="https://monou.jp/contact" target="_blank" rel="noopener">monou.jp/contact</a> へ。</p>
+{% endblock %}

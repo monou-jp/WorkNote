@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ it.name }}{% endblock %}
+{% block content %}
+<a href="{{ R }}/analytics" class="small">← 集計</a>
+<h1 class="h5 my-2">{{ it.type.name }}：{{ it.name }}</h1>
+<div class="row g-3 mb-3">
+  <div class="col-4"><div class="card card-body text-center"><div class="small text-muted">累計作業</div><div class="fs-5 fw-bold">{{ prog.hours }}h</div></div></div>
+  <div class="col-4"><div class="card card-body text-center"><div class="small text-muted">予定工数</div><div class="fs-5 fw-bold">{{ prog.planned|int if prog.planned else '—' }}{{ 'h' if prog.planned }}</div></div></div>
+  <div class="col-4"><div class="card card-body text-center"><div class="small text-muted">消化率</div><div class="fs-5 fw-bold {{ 'text-danger' if prog.rate and prog.rate > 100 }}">{{ (prog.rate ~ '%') if prog.rate is not none else '—' }}</div></div></div>
+</div>
+<div class="row g-3">
+<div class="col-md-4"><div class="card mb-3"><div class="card-header">担当者別</div><ul class="list-group list-group-flush">
+  {% for n, mins in by_author %}<li class="list-group-item d-flex justify-content-between small"><span>{{ n }}</span><span>{{ mins|hm }}</span></li>{% endfor %}</ul></div>
+  <div class="card mb-3"><div class="card-header">申し送り</div><ul class="list-group list-group-flush">
+  {% for i in issues %}<li class="list-group-item small"><a href="{{ R }}/issues/{{ i.id }}">{{ i.title }}</a> <span class="badge text-bg-light border">{{ i.status_label }}</span></li>{% else %}<li class="list-group-item small text-muted">なし</li>{% endfor %}</ul></div>
+</div>
+<div class="col-md-8"><div class="card"><div class="card-header d-flex justify-content-between">報告 <a class="small" href="{{ R }}/reports?master={{ it.id }}">検索画面で開く</a></div><div class="list-group list-group-flush">
+  {% for r in reps %}<a href="{{ R }}/reports/{{ r.id }}" class="list-group-item list-group-item-action small d-flex justify-content-between"><span>{{ r.report_date|jdate('%m/%d') }} {{ r.author.name }} {{ r.template.name }}</span><span>{{ r.work_minutes|hm }}</span></a>{% endfor %}
+</div></div></div>
+</div>
+{% endblock %}

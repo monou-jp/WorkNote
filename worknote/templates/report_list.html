@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import report_row %}
+{% block title %}報告一覧・検索{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h1 class="h5 mb-0 fw-bold">報告一覧・検索 <small class="text-muted">{{ total }}件</small></h1>
+  <div class="dropdown no-print">
+    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">出力</button>
+    <ul class="dropdown-menu dropdown-menu-end">
+      <li><a class="dropdown-item" href="{{ R }}/reports?{{ qs_no_page }}&format=csv">CSV（Excel）</a></li>
+      <li><a class="dropdown-item" href="{{ R }}/reports?{{ qs_no_page }}&format=pdf" target="_blank">PDF一括（最大200件）</a></li>
+      <li><span class="dropdown-item-text small text-muted">帳票を絞り込むと項目ごとの列でCSV出力します</span></li>
+    </ul>
+  </div>
+</div>
+<form class="card card-body mb-3 no-print" method="get">
+  <div class="row g-2">
+    <div class="col-12 col-md-4"><input name="q" class="form-control" value="{{ q.getunicode('q') or '' }}" placeholder="キーワード（内容・現場名など）"></div>
+    <div class="col-6 col-md-2"><input type="date" name="from" class="form-control" value="{{ q.get('from','') }}"></div>
+    <div class="col-6 col-md-2"><input type="date" name="to" class="form-control" value="{{ q.get('to','') }}"></div>
+    <div class="col-6 col-md-2"><select name="template" class="form-select"><option value="">帳票すべて</option>
+      {% for t in templates %}<option value="{{ t.id }}" {{ 'selected' if q.get('template') == t.id|string }}>{{ t.name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><select name="status" class="form-select"><option value="">状態すべて</option>
+      {% for k, v in STATUSES.items() %}<option value="{{ k }}" {{ 'selected' if q.get('status') == k }}>{{ v }}</option>{% endfor %}</select></div>
+    {% if users %}
+    <div class="col-6 col-md-3"><select name="author" class="form-select"><option value="">報告者すべて</option>
+      {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if q.get('author') == u.id|string }}>{{ u.name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><select name="department" class="form-select"><option value="">部署すべて</option>
+      {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if q.get('department') == d.id|string }}>{{ d.name }}</option>{% endfor %}</select></div>
+    {% endif %}
+    <div class="col-12 col-md-4"><select name="master" class="form-select"><option value="">現場・案件・顧客などすべて</option>
+      {% for m in masters %}<option value="{{ m.id }}" {{ 'selected' if q.get('master') == m.id|string }}>[{{ m.type.name }}] {{ m.name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2 d-flex align-items-center"><div class="form-check"><input class="form-check-input" type="checkbox" name="mine" value="1" id="mine" {{ 'checked' if q.get('mine') }}><label class="form-check-label" for="mine">自分のみ</label></div></div>
+    <div class="col-6 col-md-2"><button class="btn btn-primary w-100">検索</button></div>
+  </div>
+</form>
+<div class="list-group mb-3">
+{% for r in items %}{{ report_row(r) }}{% else %}<div class="list-group-item text-muted">該当する報告はありません</div>{% endfor %}
+</div>
+{% if pages > 1 %}
+<nav><ul class="pagination pagination-sm flex-wrap">
+{% for p in range(1, pages + 1) %}{% if p == 1 or p == pages or (p - page)|abs < 3 %}
+<li class="page-item {{ 'active' if p == page }}"><a class="page-link" href="?{{ qs_no_page }}&page={{ p }}">{{ p }}</a></li>
+{% elif (p - page)|abs == 3 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}{% endfor %}
+</ul></nav>
+{% endif %}
+{% endblock %}

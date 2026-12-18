@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}マスタ{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<p class="small text-muted">マスタは「現場」「製品」「工程」「施設」「顧客」など、報告を集計する軸です。種類そのものも自由に追加できます。</p>
+<div class="row g-3">
+<div class="col-md-4">
+  <div class="list-group mb-2">{% for t in types %}
+    <a href="?type={{ t.id }}" class="list-group-item list-group-item-action {{ 'active' if cur and cur.id == t.id }}">{{ t.name }} <small class="opacity-75">{{ t.key }}</small>
+      {% if t.is_customer %}<span class="badge bg-success">顧客</span>{% endif %}{% if t.has_plan %}<span class="badge bg-info">予定工数</span>{% endif %}</a>{% endfor %}</div>
+  <details class="card card-body small"><summary>マスタの種類を追加</summary>
+    <form method="post" action="{{ R }}/admin/masters/type" class="mt-2"><input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input name="key" class="form-control form-control-sm mb-1" placeholder="キー（半角英字 例: site）" required>
+      <input name="name" class="form-control form-control-sm mb-1" placeholder="表示名（例: 現場）" required>
+      <label><input type="checkbox" name="is_customer"> 顧客向け報告書の宛先にする</label><br>
+      <label><input type="checkbox" name="has_plan"> 予定工数・予算を管理する</label>
+      <button class="btn btn-primary btn-sm mt-1 w-100">追加</button></form></details>
+  <div class="card card-body small mt-2">
+    <a href="{{ R }}/admin/masters?format=csv" class="btn btn-outline-secondary btn-sm mb-2">全マスタをCSV出力</a>
+    <form method="post" action="{{ R }}/admin/masters/import" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="file" name="file" accept=".csv" class="form-control form-control-sm mb-1" required><button class="btn btn-outline-primary btn-sm w-100">CSV取込（追加・更新）</button></form>
+    <div class="text-muted mt-1">列：種別キー, 種別名, コード, 名称, 親コード, 部署, メール, 住所, 予定工数(時間), 予算, 有効</div>
+  </div>
+</div>
+<div class="col-md-8">
+{% if cur %}
+  <form method="post" action="{{ R }}/admin/masters/type" class="card card-body mb-2 small d-flex flex-row flex-wrap gap-2 align-items-center">
+    <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ cur.id }}">
+    <span>種類名</span><input name="name" class="form-control form-control-sm" style="width:10em" value="{{ cur.name }}">
+    <label><input type="checkbox" name="is_customer" {{ 'checked' if cur.is_customer }}> 顧客</label>
+    <label><input type="checkbox" name="has_plan" {{ 'checked' if cur.has_plan }}> 予定工数</label>
+    <button class="btn btn-sm btn-outline-primary">変更</button></form>
+  <div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+  <thead><tr><th>コード</th><th>名称</th>{% if cur.is_customer %}<th>メール</th>{% endif %}{% if cur.has_plan %}<th>予定工数h</th><th>予算</th>{% endif %}<th>有効</th><th></th></tr></thead><tbody>
+  {% for it in items %}{% set fid = 'm' ~ it.id %}<tr>
+    <td><input form="{{ fid }}" name="code" class="form-control form-control-sm" value="{{ it.code }}" style="width:6em"></td>
+    <td><input form="{{ fid }}" name="name" class="form-control form-control-sm" value="{{ it.name }}"></td>
+    {% if cur.is_customer %}<td><input form="{{ fid }}" name="email" class="form-control form-control-sm" value="{{ it.email }}"></td>{% endif %}
+    {% if cur.has_plan %}<td><input form="{{ fid }}" name="planned_hours" class="form-control form-control-sm" value="{{ it.planned_hours }}" style="width:5em"></td><td><input form="{{ fid }}" name="budget" class="form-control form-control-sm" value="{{ it.budget }}" style="width:7em"></td>{% endif %}
+    <td><input form="{{ fid }}" type="checkbox" name="active" {{ 'checked' if it.active }}></td>
+    <td><form id="{{ fid }}" method="post" action="{{ R }}/admin/masters/item"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="type" value="{{ cur.id }}"><input type="hidden" name="id" value="{{ it.id }}"><button class="btn btn-sm btn-outline-primary">保存</button></form></td></tr>
+  {% else %}<tr><td colspan="7" class="text-muted">まだありません</td></tr>{% endfor %}
+  <tr class="table-light">
+    <td><input form="mnew" name="code" class="form-control form-control-sm" placeholder="コード" style="width:6em"></td><td><input form="mnew" name="name" class="form-control form-control-sm" placeholder="新しい{{ cur.name }}" required></td>
+    {% if cur.is_customer %}<td><input form="mnew" name="email" class="form-control form-control-sm" placeholder="メール"></td>{% endif %}
+    {% if cur.has_plan %}<td><input form="mnew" name="planned_hours" class="form-control form-control-sm" style="width:5em"></td><td><input form="mnew" name="budget" class="form-control form-control-sm" style="width:7em"></td>{% endif %}
+    <td></td><td><form id="mnew" method="post" action="{{ R }}/admin/masters/item"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="type" value="{{ cur.id }}"><button class="btn btn-sm btn-primary">追加</button></form></td></tr>
+  </tbody></table></div></div>
+{% else %}<p class="text-muted">マスタの種類を追加するか、業種パックを取り込んでください。</p>{% endif %}
+</div></div>
+{% endblock %}

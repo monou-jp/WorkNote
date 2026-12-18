@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}操作ログ{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<form class="d-flex gap-2 mb-2 flex-wrap">
+  <input name="user" class="form-control form-control-sm" style="width:10em" placeholder="ユーザーID" value="{{ q.getunicode('user') or '' }}">
+  <input name="action" class="form-control form-control-sm" style="width:10em" placeholder="操作（例: report.）" value="{{ q.get('action','') }}">
+  <input name="target" class="form-control form-control-sm" style="width:12em" placeholder="対象（例: report:12）" value="{{ q.getunicode('target') or '' }}">
+  <button class="btn btn-sm btn-primary">絞り込み</button>
+  <a class="btn btn-sm btn-outline-secondary" href="?{{ request.query_string }}&format=csv">CSV</a>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 small">
+<thead><tr><th>日時</th><th>ユーザー</th><th>操作</th><th>対象</th><th>内容</th><th>IP</th></tr></thead><tbody>
+{% for a in logs %}<tr><td class="text-nowrap">{{ a.created_at|dtfmt('%Y/%m/%d %H:%M:%S') }}</td><td>{{ a.username }}</td><td><code>{{ a.action }}</code></td>
+<td>{% if a.target.startswith('report:') %}<a href="{{ R }}/reports/{{ a.target[7:] }}">{{ a.target }}</a>{% else %}{{ a.target }}{% endif %}</td>
+<td style="max-width:28em;word-break:break-all">{{ a.detail[:300] }}</td><td>{{ a.ip }}</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="d-flex gap-2 mt-2">{% if page > 1 %}<a class="btn btn-sm btn-outline-secondary" href="?{{ request.query_string|replace('page=' ~ page, '') }}&page={{ page - 1 }}">‹ 新しい</a>{% endif %}
+{% if logs|length == 100 %}<a class="btn btn-sm btn-outline-secondary" href="?{{ request.query_string|replace('page=' ~ page, '') }}&page={{ page + 1 }}">古い ›</a>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}ログイン{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-3">
+  <div class="col-sm-9 col-md-6 col-lg-4">
+    <div class="text-center mb-3">
+      <span class="d-inline-grid rounded-3 text-white mb-2" style="width:52px;height:52px;place-items:center;background:var(--wn-primary)">{{ icon('note', 'ic-lg') }}</span>
+      <h1 class="h4 mb-0">WorkNote</h1><div class="text-muted small">{{ org_name }}</div>
+    </div>
+    <div class="card shadow-sm"><div class="card-body p-4">
+      {% if error %}<div class="alert alert-danger py-2 small">{{ error }}</div>{% endif %}
+      <form method="post" action="{{ R }}/login">
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="mb-3"><label class="form-label">ユーザーID</label>
+          <input name="username" class="form-control form-control-lg" value="{{ username or '' }}" autocomplete="username" autocapitalize="off" required autofocus></div>
+        <div class="mb-3"><label class="form-label">パスワード</label>
+          <input name="password" type="password" class="form-control form-control-lg" autocomplete="current-password" required></div>
+        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="shared" value="1" id="shared">
+          <label class="form-check-label small" for="shared">共有の端末で使う（ブラウザを閉じるか、最長15分の無操作でログアウト、端末保存なし）</label></div>
+        <button class="btn btn-primary btn-lg w-100">ログイン</button>
+      </form>
+    </div></div>
+    {% if demo %}
+    <div class="card mt-3 shadow-sm border-0" style="border: 1px solid #e2e8f0 !important; border-radius: .75rem; overflow: hidden;">
+      <div class="card-header bg-light py-2 px-3 fw-bold small text-secondary" style="background-color: #f8fafc !important;">
+        デモアカウント(クリックでログイン)
+      </div>
+      <div class="list-group list-group-flush">
+        {% for u in demo_users %}
+        <form method="post" action="{{ R }}/login/demo" class="m-0">
+          <input type="hidden" name="username" value="{{ u.username }}">
+          <input type="hidden" name="next" value="{{ next }}">
+          <button type="submit" class="list-group-item list-group-item-action py-2 px-3 d-flex align-items-center gap-3 border-0 border-bottom text-start w-100" style="transition: background-color .15s ease;">
+            <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold flex-shrink-0"
+                 style="width: 38px; height: 38px; font-size: 0.95rem; background-color: {% if loop.index0 % 6 == 0 %}#6f42c1{% elif loop.index0 % 6 == 1 %}#1d3557{% elif loop.index0 % 6 == 2 %}#2a9d8f{% elif loop.index0 % 6 == 3 %}#6c3483{% elif loop.index0 % 6 == 4 %}#2b6cb0{% else %}#558b2f{% endif %};">
+              {{ u.initial }}
+            </div>
+            <div class="flex-grow-1 min-w-0" style="line-height: 1.35;">
+              <div class="fw-bold text-dark" style="font-size: 0.95rem;">{{ u.name }}</div>
+              <div class="text-muted small" style="font-size: 0.8rem;">{{ u.desc }}</div>
+            </div>
+          </button>
+        </form>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

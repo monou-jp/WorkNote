@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}AI設定{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="alert alert-light border small">AI機能は<b>任意</b>です。無効でもすべての機能が使えます（週報・月報の下書きは日報から機械的に集約されます）。<br>
+社内・院内で動かすローカルLLM（Ollama、LM Studio、vLLM など OpenAI 互換API）を推奨します。外部の有料APIを使う場合は、送信される内容と各サービスの利用規約・データの扱いを確認してください。</div>
+{% if result %}<div class="alert {{ 'alert-success' if result.startswith('接続成功') else 'alert-danger' }}">{{ result }}</div>{% endif %}
+<form method="post" class="card card-body">
+<input type="hidden" name="_csrf" value="{{ csrf }}">
+<div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="enabled" id="en" {{ 'checked' if c.enabled }}><label class="form-check-label" for="en">AI機能を使う</label></div>
+<div class="row g-2">
+  <div class="col-md-6"><label class="form-label">エンドポイント（OpenAI互換・/v1 まで）</label><input name="endpoint" class="form-control" value="{{ c.endpoint }}" placeholder="http://localhost:11434/v1"></div>
+  <div class="col-md-3"><label class="form-label">モデル名</label><input name="model" class="form-control" value="{{ c.model }}" placeholder="例：qwen2.5:7b"></div>
+  <div class="col-md-3"><label class="form-label">APIキー{{ '（設定済・消す場合は - ）' if c.api_key }}</label><input type="password" name="api_key" class="form-control" autocomplete="off"></div>
+  <div class="col-md-3"><label class="form-label">タイムアウト（秒）</label><input type="number" name="timeout" class="form-control" value="{{ c.timeout }}"></div>
+</div>
+<hr>
+<div class="fw-bold mb-1">AIに送る内容の範囲</div>
+<div class="mb-2"><span class="small me-2">項目の公開範囲：</span>{% for k, v in AUDIENCES.items() %}<label class="me-3"><input type="checkbox" name="send_audiences" value="{{ k }}" {{ 'checked' if k in c.send_audiences }}> {{ v }}</label>{% endfor %}</div>
+<div class="mb-2"><span class="small me-2">項目の種類：</span>{% for k, v in FIELD_TYPES.items() if k not in ('heading','photo','file','signature','location') %}<label class="me-3 small"><input type="checkbox" name="send_field_types" value="{{ k }}" {{ 'checked' if k in c.send_field_types }}> {{ v }}</label>{% endfor %}</div>
+<div class="form-check"><input class="form-check-input" type="checkbox" name="mask_names" id="mn" {{ 'checked' if c.mask_names }}><label class="form-check-label" for="mn">送信前に職員名・顧客名・メールアドレス・電話番号を伏字にする（応答では元に戻します）</label></div>
+<div class="small text-muted mt-1">写真・添付・署名・位置情報は送信しません。</div>
+<div class="mt-3 d-flex gap-2"><button class="btn btn-primary">保存</button><button class="btn btn-outline-secondary" name="test" value="1">保存して接続テスト</button></div>
+</form>
+<div class="card card-body mt-3 small"><b>AIを使う機能</b><ul class="mb-0"><li>週報・月報の「AIで日報を要約」</li><li>報告画面の「AIで申し送り候補を抽出」</li><li>申し送りの分類（AIなしの場合はキーワードで自動分類）</li></ul></div>
+{% endblock %}

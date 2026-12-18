@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}目標の設定{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>目標の設定</h1><div class="sub">帳票の数値項目（件数・単位数・金額など）に月ごとの目標を設定すると、月報や「自分の目標」に達成率が出ます</div></div></div>
+{% if not tpl %}<div class="empty">{{ icon('target') }}数値項目のある帳票がありません。帳票に「数値」の項目を追加してください。</div>{% else %}
+<form class="d-flex gap-2 mb-3 flex-wrap no-print">
+  <select name="template" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+    {% for t in tpls %}<option value="{{ t.id }}" {{ 'selected' if t.id == tpl.id }}>{{ t.name }}</option>{% endfor %}</select>
+  <input type="month" name="ym" value="{{ period }}" class="form-control form-control-sm" style="width:auto" onchange="this.form.submit()">
+</form>
+<form method="post">
+<input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="template" value="{{ tpl.id }}"><input type="hidden" name="ym" value="{{ period }}">
+<div class="card mb-2"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+<thead><tr><th style="min-width:9em">{{ '部署' if tpl.scope == 'department' else '職員' }}</th>
+{% for f in flds %}<th style="min-width:9em">{{ f.label }}{% if f.unit %}<small class="text-muted">（{{ f.unit }}）</small>{% endif %}<br><small class="text-muted fw-normal">月の{{ {'sum':'合計','avg':'平均','max':'最大','last':'最新'}[f.agg or 'sum'] }}</small></th>{% endfor %}</tr></thead>
+<tbody>{% for tg in targets_list %}<tr><td>{{ tg.name }}{% if tpl.scope != 'department' and tg.department %}<br><small class="text-muted">{{ tg.department.name }}</small>{% endif %}</td>
+{% for f in flds %}{% set ev = existing.get((tg.id, f.key)) %}{% set pr = progress.get((tg.id, f.key)) %}
+<td><input name="v_{{ tg.id }}_{{ f.key }}" class="form-control form-control-sm" inputmode="decimal" value="{{ fmt(ev) if ev is not none else '' }}" placeholder="目標">
+  {% if pr %}<div class="small text-muted">実績 {{ fmt(pr.actual) }}{% if pr.rate is not none %}（<b class="{{ 'text-success' if pr.rate >= 100 else '' }}">{{ pr.rate }}%</b>）{% endif %}</div>{% endif %}</td>{% endfor %}</tr>
+{% else %}<tr><td colspan="20" class="text-muted">対象者がいません</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="d-flex gap-2"><button class="btn btn-primary">保存</button>
+  <button class="btn btn-outline-secondary" name="copy_prev" value="1" onclick="return confirm('前月の目標を、まだ入力していない欄にコピーします')">前月の目標をコピー</button></div>
+</form>
+{% endif %}
+{% endblock %}

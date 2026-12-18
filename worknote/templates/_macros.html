@@ -1,0 +1,55 @@
+{% macro status_badge(r) -%}
+<span class="badge st-{{ r.status }}">{{ r.status_label }}</span>
+{%- endmacro %}
+
+{% macro report_row(r, show_author=True) -%}
+<a href="{{ R }}/reports/{{ r.id }}" class="list-group-item list-group-item-action">
+  <div class="d-flex justify-content-between align-items-start gap-2">
+    <div class="text-truncate">
+      <div class="small text-muted">{{ r.report_date|jdate('%m/%d') }}{% if r.period_end %}〜{{ r.period_end|jdate('%m/%d') }}{% endif %}
+        {% if show_author %}・{{ r.author.name }}{% endif %}</div>
+      <div class="fw-semibold text-truncate">{{ r.title }}</div>
+    </div>
+    <div class="text-end flex-shrink-0">
+      {{ status_badge(r) }}
+      {% if r.work_minutes %}<div class="small text-muted">{{ r.work_minutes|hm }}</div>{% endif %}
+    </div>
+  </div>
+</a>
+{%- endmacro %}
+
+{% macro value(f, v, names, atts, base_url='', share=False) -%}
+{%- set t = f.type -%}
+{%- if v in (None, '', [], {}) -%}<span class="text-muted">—</span>
+{%- elif t == 'photo' -%}
+  <div class="photo-grid">
+  {%- for u in v -%}{%- set a = atts.get(u) -%}{%- if a -%}
+    <figure><a href="{{ base_url }}{{ u }}" target="_blank"><img src="{{ base_url }}{{ u }}" loading="lazy" alt=""></a>
+    <figcaption>{{ a.caption }}</figcaption></figure>
+  {%- endif -%}{%- endfor -%}</div>
+{%- elif t == 'file' -%}
+  {%- for u in v -%}{%- set a = atts.get(u) -%}{%- if a -%}
+  <div><a href="{{ base_url }}{{ u }}?dl=1">{{ icon('note') }} {{ a.filename }}</a> <small class="text-muted">({{ (a.size/1024)|round|int }}KB)</small></div>
+  {%- endif -%}{%- endfor -%}
+{%- elif t == 'signature' -%}
+  {%- if atts.get(v) -%}<img src="{{ base_url }}{{ v }}" class="sig-img" alt="署名">{%- endif -%}
+{%- elif t == 'checklist' -%}
+  <table class="table table-sm mb-0">{% for item, x in v.items() %}{% if x.v %}
+  <tr><td>{{ item }}</td><td class="text-center" style="width:4em">
+    <span class="badge {{ {'ok':'bg-success','ng':'bg-danger','na':'bg-secondary'}.get(x.v,'bg-light') }}">{{ CHECK_VALUES.get(x.v, x.v) }}</span></td>
+    <td class="small">{{ x.note }}</td></tr>{% endif %}{% endfor %}</table>
+{%- elif t == 'table' -%}
+  <div class="table-responsive"><table class="table table-sm table-bordered mb-0"><thead><tr>
+  {% for c in f.columns %}<th class="small">{{ c.label }}</th>{% endfor %}</tr></thead><tbody>
+  {% for row in v %}<tr>{% for c in f.columns %}<td>{{ row.get(c.key, '') }}</td>{% endfor %}</tr>{% endfor %}
+  </tbody></table></div>
+{%- elif t == 'duration' -%}
+  {%- if v.start -%}{{ v.start }} 〜 {{ v.end }}{% if v.break %}（休憩{{ v.break }}分）{% endif %} <b>計 {{ v.minutes|hm }}</b>{%- else -%}<span class="text-muted">—</span>{%- endif -%}
+{%- elif t == 'master' -%}{{ names.get(v, '#' ~ v) }}
+{%- elif t == 'multiselect' -%}{% for x in v %}<span class="badge text-bg-light border me-1">{{ x }}</span>{% endfor %}
+{%- elif t == 'location' -%}
+  {%- if v.lat -%}<a href="https://www.openstreetmap.org/?mlat={{ v.lat }}&mlon={{ v.lng }}#map=17/{{ v.lat }}/{{ v.lng }}" target="_blank" rel="noopener">{{ icon('pin') }} {{ '%.5f'|format(v.lat) }}, {{ '%.5f'|format(v.lng) }}</a> <small class="text-muted">(±{{ v.acc|int }}m)</small>{%- endif -%}
+{%- elif t == 'number' -%}{{ v }}{{ f.unit or '' }}
+{%- else -%}{{ v|nl2br }}
+{%- endif -%}
+{%- endmacro %}

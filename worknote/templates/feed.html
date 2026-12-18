@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}チームの報告{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>チームの報告</h1><div class="sub">提出された報告が新しい順に並びます。読んだものは既読になります。</div></div>
+  {% if unread %}<form method="post" action="{{ R }}/feed/read-all"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-sm btn-outline-secondary">{{ icon('check') }} すべて既読にする（{{ unread }}）</button></form>{% endif %}
+</div>
+<form class="d-flex gap-2 flex-wrap mb-3 no-print">
+  <select name="department" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()"><option value="">全部署</option>
+    {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if q.get('department') == d.id|string }}>{{ d.name }}</option>{% endfor %}</select>
+  <select name="template" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()"><option value="">すべての帳票</option>
+    {% for t in templates %}<option value="{{ t.id }}" {{ 'selected' if q.get('template') == t.id|string }}>{{ t.name }}</option>{% endfor %}</select>
+  <div class="btn-group btn-group-sm">
+    <a href="?{{ 'department=' ~ q.get('department') ~ '&' if q.get('department') }}" class="btn btn-outline-secondary {{ 'active' if not q.get('unread') }}">すべて</a>
+    <a href="?unread=1{{ '&department=' ~ q.get('department') if q.get('department') }}" class="btn btn-outline-secondary {{ 'active' if q.get('unread') }}">未読のみ</a>
+  </div>
+</form>
+<div style="max-width:820px" x-data>
+{% for c in cards %}{% set r = c.r %}
+<article class="feed-card {{ 'unread' if not c.read }}" id="r{{ r.id }}">
+  <div class="fc-head">
+    <span class="avatar">{{ r.author.name[:1] }}</span>
+    <div class="who"><b>{{ r.author.name }}{% if r.template.scope == 'department' and r.department %} <span class="badge text-bg-light border fw-normal">{{ r.department.name }}の報告</span>{% endif %}</b>
+      <span>{{ r.department.name if r.department and r.template.scope != 'department' }} ・ {{ r.template.name }} ・ {{ r.report_date|jdate('%m/%d') }}{% if r.period_end %}〜{{ r.period_end|jdate('%m/%d') }}{% endif %} ・ 提出 {{ r.submitted_at|dtfmt('%m/%d %H:%M') }}</span></div>
+    <span class="ms-auto badge st-{{ r.status }}">{{ r.status_label }}</span>
+  </div>
+  <div class="fc-body">
+    <a class="fc-title" href="{{ R }}/reports/{{ r.id }}">{{ r.title }}</a>{% if r.work_minutes %} <span class="small text-muted">・{{ r.work_minutes|hm }}</span>{% endif %}
+    {% for f in c.digest.fields %}
+    <div class="fc-field {{ 'issue' if f.issue }}"><span class="lb">{{ f.label }}{% if f.restricted %} {{ icon('lock') }}{% endif %}</span>
+      {% if f.rows %}<table class="table table-sm table-borderless small mb-0"><tbody>{% for row in f.rows %}<tr>{% for c in f.cols %}<td class="py-0 {{ 'text-muted text-nowrap' if loop.first }}">{{ row.get(c.key, '') }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+      {% else %}<span class="tx">{{ f.text }}</span>{% endif %}</div>
+    {% endfor %}
+    {% if c.digest.photos %}<div class="fc-photos">{% for u in c.digest.photos %}<img src="{{ R }}/files/{{ u }}" loading="lazy" alt="">{% endfor %}</div>{% endif %}
+  </div>
+  <div class="fc-foot no-print">
+    {% for e in ['👍','🙏','💪','👀'] %}{% set who = c.reactions.get(e, []) %}
+    <button type="button" class="react {{ 'on' if user.name in who }}" title="{{ who|join('、') }}"
+      @click="WN.react({{ r.id }}, '{{ e }}', $el)">{{ e }} <span>{{ who|length or '' }}</span></button>{% endfor %}
+    <a href="{{ R }}/reports/{{ r.id }}#comments" class="btn btn-sm btn-link text-decoration-none">{{ icon('message') }} {{ c.comments or '' }} コメント</a>
+    <span class="ms-auto d-flex gap-1">
+      {% if not c.read %}<button type="button" class="btn btn-sm btn-outline-secondary" @click="WN.markRead({{ r.id }}, $el)">{{ icon('check') }} 既読</button>{% endif %}
+      {% if c.can_approve %}<a href="{{ R }}/reports/{{ r.id }}" class="btn btn-sm btn-success">承認へ</a>{% endif %}
+    </span>
+  </div>
+</article>
+{% else %}
+<div class="empty">{{ icon('inbox') }}{{ '未読の報告はありません' if q.get('unread') else 'まだ報告はありません' }}</div>
+{% endfor %}
+<div class="d-flex gap-2">
+  {% if page > 1 %}<a class="btn btn-sm btn-outline-secondary" href="?{{ request.query_string|replace('page=' ~ page, '') }}&page={{ page - 1 }}">{{ icon('left') }} 新しい報告</a>{% endif %}
+  {% if has_next %}<a class="btn btn-sm btn-outline-secondary ms-auto" href="?{{ request.query_string|replace('page=' ~ page, '') }}&page={{ page + 1 }}">さらに前の報告 {{ icon('right') }}</a>{% endif %}
+</div>
+</div>
+{% endblock %}

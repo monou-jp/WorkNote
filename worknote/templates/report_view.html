@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% from "_macros.html" import value, status_badge %}
+{% block title %}{{ r.title }}{% endblock %}
+{% block content %}
+{% if request.query.get('submitted') %}
+<div class="alert alert-success no-print">提出しました。お疲れさまでした。
+  {% if r.template.customer_report %}<a href="#share" class="alert-link">顧客向け報告書を送る</a>{% endif %}</div>
+{% endif %}
+<div class="d-flex justify-content-between align-items-start gap-2 mb-2 flex-wrap">
+  <div>
+    <div class="small text-muted">No.{{ r.id }}・{{ r.template.name }}{% if r.tversion.version > 1 %}（第{{ r.tversion.version }}版）{% endif %}</div>
+    <div class="page-head mb-1"><div><h1>{{ r.title }}</h1></div></div>
+    <div class="small">{{ r.report_date|jdate }}{% if r.period_end %} 〜 {{ r.period_end|jdate }}{% endif %}・{{ r.author.name }}{% if r.department %}（{{ r.department.name }}）{% endif %}
+      {% if r.work_minutes %}・作業 {{ r.work_minutes|hm }}{% endif %}</div>
+  </div>
+  <div class="text-end">{{ status_badge(r) }}
+    {% if r.customer_signed %}<span class="badge bg-success">顧客確認済</span>{% endif %}
+    {% if steps %}
+    <div class="step-flow justify-content-end mt-1">
+      {% for s in steps %}<span class="s {{ 'done' if r.status == 'approved' or loop.index0 < r.step else ('cur' if r.status == 'submitted' and loop.index0 == r.step) }}">{{ s }}</span>{% endfor %}
+    </div>{% endif %}
+  </div>
+</div>
+
+<div class="d-flex gap-2 flex-wrap mb-3 no-print">
+  {% if can_edit %}<a href="{{ R }}/reports/{{ r.id }}/edit" class="btn btn-primary btn-sm">{{ '編集・提出' if r.status in ('draft','rejected') else '修正' }}</a>{% endif %}
+  <a href="{{ R }}/reports/new?copy={{ r.id }}" class="btn btn-outline-secondary btn-sm">コピーして新規</a>
+  <a href="{{ R }}/reports/{{ r.id }}/pdf" target="_blank" class="btn btn-outline-secondary btn-sm">PDF（社内用）</a>
+  {% if r.template.customer_report %}<a href="{{ R }}/reports/{{ r.id }}/pdf?audience=customer" target="_blank" class="btn btn-outline-success btn-sm">PDF（顧客用）</a>{% endif %}
+  <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">印刷</button>
+  {% if r.revisions.count() or approvals %}<a href="{{ R }}/reports/{{ r.id }}/history" class="btn btn-outline-secondary btn-sm">履歴</a>{% endif %}
+  {% if r.author_id == user.id and r.status == 'submitted' and r.step == 0 %}
+  <form method="post" action="{{ R }}/reports/{{ r.id }}/withdraw" data-confirm="提出を取り下げて下書きに戻しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-outline-warning btn-sm">取り下げ</button></form>
+  {% endif %}
+  {% if user.role == 'admin' or (r.author_id == user.id and r.status == 'draft') %}
+  <form method="post" action="{{ R }}/reports/{{ r.id }}/delete" data-confirm="この報告を削除します。よろしいですか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-outline-danger btn-sm">削除</button></form>
+  {% endif %}
+</div>
+
+{% if can_approve %}
+<div class="card border-warning mb-3 no-print"><div class="card-body">
+  <form method="post" action="{{ R }}/reports/{{ r.id }}/approve" class="mb-2">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label class="form-label fw-bold">{{ steps[r.step] if r.step < steps|length else '承認' }}</label>
+    <textarea name="comment" class="form-control mb-2" rows="2" placeholder="コメント（任意）"></textarea>
+    <div class="d-flex gap-2">
+      <button class="btn btn-success">承認する</button>
+      <button class="btn btn-outline-danger" formaction="{{ R }}/reports/{{ r.id }}/reject" onclick="if(!this.form.comment.value.trim()){alert('差し戻し理由をコメント欄に入力してください');return false;}">差し戻す</button>
+    </div>
+  </form>
+</div></div>
+{% endif %}
+
+<div class="card mb-3"><div class="kv">
+{% for f in schema.fields %}
+  {% if f.type == 'heading' %}
+  </div><div class="card-header border-top">{{ f.label }}</div><div class="kv">
+  {% else %}
+  {% set v = data.get(f.key) %}
+  {% if v not in (None, '', [], {}) and (see_restricted or not f.restricted) %}
+  <div class="k">{{ f.label }}{% if f.restricted %}<br><span class="badge text-bg-warning fw-normal">閲覧制限</span>{% endif %}{% if f.audience == 'internal' %}<br><span class="badge text-bg-light border fw-normal">社内のみ</span>{% elif f.audience == 'customer' %}<br><span class="badge text-bg-light border fw-normal">顧客向け</span>{% endif %}</div>
+  <div class="v">{{ value(f, v, names, atts, R ~ '/files/') }}</div>
+  {% endif %}
+  {% endif %}
+{% endfor %}
+</div></div>
+
+{% if issues %}
+<div class="card mb-3"><div class="card-header">この報告から登録された申し送り</div>
+  <ul class="list-group list-group-flush">{% for i in issues %}
+  <li class="list-group-item d-flex justify-content-between"><a href="{{ R }}/issues/{{ i.id }}">{{ i.title }}</a><span class="badge text-bg-light border">{{ i.status_label }}</span></li>{% endfor %}</ul></div>
+{% endif %}
+
+<div class="row g-3 no-print">
+<div class="col-lg-7">
+  <div class="card mb-3" id="comments"><div class="card-header">コメント・フィードバック</div><div class="card-body">
+    {% for c in comments %}
+    <div class="mb-2"><span class="fw-bold small">{{ c.user.name if c.user else '' }}</span> <span class="text-muted small">{{ c.created_at|dtfmt('%m/%d %H:%M') }}</span>
+      <div>{% if c.reaction %}<span class="fs-5">{{ c.reaction }}</span> {% endif %}{{ c.body|nl2br }}</div></div>
+    {% else %}<div class="text-muted small mb-2">コメントはまだありません</div>{% endfor %}
+    <form method="post" action="{{ R }}/reports/{{ r.id }}/comment">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <textarea name="body" class="form-control mb-2" rows="2" placeholder="コメントを書く"></textarea>
+      <div class="d-flex gap-1">
+        {% for e in ['👍','🙏','👀','💪'] %}<button name="reaction" value="{{ e }}" class="btn btn-light btn-sm">{{ e }}</button>{% endfor %}
+        <button class="btn btn-primary btn-sm ms-auto">送信</button></div>
+    </form>
+  </div></div>
+  <div class="card mb-3"><div class="card-header">申し送りを追加</div><div class="card-body">
+    <form method="post" action="{{ R }}/issues" class="row g-2">
+      <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="report" value="{{ r.id }}">
+      <div class="col-12"><input name="title" class="form-control form-control-sm" placeholder="件名（例：次回までに部品手配）" required></div>
+      <div class="col-sm-8"><input name="body" class="form-control form-control-sm" placeholder="詳細（任意）"></div>
+      <div class="col-sm-4"><select name="priority" class="form-select form-select-sm"><option value="normal">通常</option><option value="high">至急</option><option value="low">低</option></select></div>
+      <div class="col-12 text-end"><button class="btn btn-outline-primary btn-sm">登録</button>
+        {% if get_setting('ai').get('enabled') %}<button type="button" class="btn btn-outline-secondary btn-sm" onclick="aiExtract()">AIで候補を抽出</button>{% endif %}</div>
+    </form>
+    <div id="ai-issues" class="small mt-2"></div>
+  </div></div>
+</div>
+<div class="col-lg-5">
+  {% if r.template.customer_report and (r.author_id == user.id or user.role in ('approver','admin')) %}
+  <div class="card mb-3" id="share"><div class="card-header">顧客向け報告書</div><div class="card-body">
+    <p class="small">顧客向けの項目だけを表示する確認ページ（期限付きリンク）を発行できます。お客様はリンクから内容確認・PDF保存・確認の記録ができます。</p>
+    <form method="post" action="{{ R }}/reports/{{ r.id }}/share" class="d-flex gap-2 mb-2">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <div class="input-group input-group-sm" style="max-width:12em"><input type="number" name="days" value="{{ share_days }}" min="1" max="90" class="form-control"><span class="input-group-text">日間</span></div>
+      <button class="btn btn-success btn-sm">リンクを発行</button>
+    </form>
+    {% for l in links %}
+    <div class="border rounded p-2 mb-2 small {{ 'opacity-50' if l.revoked or l.expires_at < now }}">
+      <input class="form-control form-control-sm mb-1" readonly value="{{ base_url }}/s/{{ l.token }}" onclick="this.select()">
+      <div class="d-flex justify-content-between flex-wrap gap-1">
+        <span>期限 {{ l.expires_at|dtfmt('%m/%d %H:%M') }}・閲覧{{ l.view_count }}回
+          {% if l.confirmed_at %}・<b class="text-success">確認済（{{ l.confirmed_name }}様）</b>{% endif %}
+          {% if l.revoked %}・無効{% endif %}</span>
+        {% if not l.revoked %}
+        <span><button type="button" class="btn btn-link btn-sm p-0" data-url="{{ base_url }}/s/{{ l.token }}" onclick="navigator.clipboard.writeText(this.dataset.url).then(()=>WN.toast('コピーしました'))">コピー</button>
+        <form method="post" action="{{ R }}/share/{{ l.id }}/revoke" class="d-inline"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-link btn-sm p-0 text-danger">無効化</button></form></span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    {% if smtp_ok %}
+    <form method="post" action="{{ R }}/reports/{{ r.id }}/email" class="mt-3">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <label class="form-label small fw-bold">PDFをメールで送る</label>
+      {% set cust = (r.master_item.email if r.master_item else '') %}
+      <input type="email" name="to" class="form-control form-control-sm mb-1" value="{{ cust }}" placeholder="送付先メールアドレス">
+      <textarea name="body" class="form-control form-control-sm mb-1" rows="4">{{ r.master_item.name if r.master_item else '' }} 御中
+
+いつもお世話になっております。{{ org_name }}の{{ r.author.name }}です。
+{{ r.report_date.strftime('%m月%d日') }}の作業報告書をお送りいたします。
+ご確認のほどよろしくお願いいたします。</textarea>
+      <button class="btn btn-outline-success btn-sm" onclick="return confirm('送信しますか？')">PDFを添付して送信</button>
+    </form>
+    {% else %}<div class="small text-muted">※ メール送信は管理画面でSMTPを設定すると使えます</div>{% endif %}
+  </div></div>
+  {% endif %}
+
+  <div class="card mb-3"><div class="card-header">承認・確認</div><div class="card-body small">
+    {% for a in approvals %}
+    <div>{{ a.created_at|dtfmt('%m/%d %H:%M') }} {{ a.user.name if a.user }}：{{ {'submit':'提出','approve':'承認','reject':'差し戻し','withdraw':'取り下げ'}[a.action] }}{% if a.step_name and a.action in ('approve','reject') %}（{{ a.step_name }}）{% endif %}
+      {% if a.comment %}<div class="text-muted ps-3">{{ a.comment }}</div>{% endif %}</div>
+    {% else %}<span class="text-muted">まだ提出されていません</span>{% endfor %}
+    {% if reads %}<div class="mt-2 text-muted">既読：{% for x in reads %}{{ x.user.name }}{{ '、' if not loop.last }}{% endfor %}</div>{% endif %}
+  </div></div>
+  {% if same_day %}
+  <div class="card mb-3"><div class="card-header">同じ日の報告</div><div class="list-group list-group-flush">
+    {% for s in same_day %}<a href="{{ R }}/reports/{{ s.id }}" class="list-group-item list-group-item-action small">{{ s.title }}</a>{% endfor %}</div></div>
+  {% endif %}
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function aiExtract() {
+  const box = document.getElementById('ai-issues');
+  box.textContent = '抽出中…';
+  try {
+    const b = await WN.api('/api/ai/extract-issues/{{ r.id }}', {});
+    if (!b.ok) { box.textContent = b.error; return; }
+    if (!b.items.length) { box.textContent = '申し送り候補は見つかりませんでした'; return; }
+    box.innerHTML = '<div class="fw-bold">候補（クリックで件名に入力）</div>';
+    b.items.forEach(i => {
+      const a = document.createElement('a'); a.href = '#'; a.className = 'd-block';
+      a.textContent = `[${i.category}] ${i.title}`;
+      a.onclick = e => { e.preventDefault(); const f = box.closest('.card-body').querySelector('form');
+        f.title.value = i.title; f.priority.value = i.priority; };
+      box.appendChild(a);
+    });
+  } catch (e) { box.textContent = e.message; }
+}
+</script>
+{% endblock %}

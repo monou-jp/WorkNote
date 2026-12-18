@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block title %}帳票の編集{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+{% set init = {
+  'id': tpl.id if tpl else None,
+  'meta': {'name': tpl.name if tpl else '', 'kind': tpl.kind if tpl else 'daily', 'description': tpl.description if tpl else '',
+           'active': tpl.active if tpl else True, 'customer_report': tpl.customer_report if tpl else False,
+           'approval_mode': ('default' if (not tpl or tpl.approval_steps is none) else ('none' if not tpl.approval_steps else 'custom')),
+           'approval_steps': (tpl.approval_steps|join(',')) if tpl and tpl.approval_steps else '',
+           'departments': (tpl.departments or []) if tpl else [],
+           'scope': tpl.scope if tpl else 'personal',
+           'rule': (tpl.rule if tpl else {'freq': 'none', 'weekdays': [0,1,2,3,4], 'due_days': 0, 'roles': [], 'departments': []})},
+  'fields': (tv.schema.fields if tv else [
+      {'key':'work_date','label':'作業日','type':'date','required':True,'default':'today'},
+      {'key':'worktime','label':'作業時間','type':'duration','required':True},
+      {'key':'content','label':'作業内容','type':'textarea','required':True},
+      {'key':'issues','label':'問題点・申し送り','type':'textarea','issue':True}]),
+  'layout': (tv.pdf_layout if tv and tv.pdf_layout else {}),
+  'mtypes': mtypes|map(attribute='key')|list,
+  'mtypeNames': mtype_names,
+  'types': FIELD_TYPES, 'csrf': csrf } %}
+<script type="application/json" id="tpl-init">{{ init|tojson }}</script>
+<div x-data="builder(JSON.parse(document.getElementById('tpl-init').textContent))" x-cloak>
+<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+  <h1 class="h5 mb-0" x-text="meta.name || '新しい帳票'"></h1>
+  <div class="d-flex gap-2">
+    {% if tpl %}<a href="{{ R }}/admin/templates/{{ tpl.id }}/preview" target="_blank" class="btn btn-outline-secondary btn-sm">プレビュー</a>{% endif %}
+    <button class="btn btn-outline-secondary btn-sm" @click="jsonMode = !jsonMode; jsonText = JSON.stringify({fields: fields}, null, 1)" x-text="jsonMode ? '画面で編集' : 'JSONで編集'"></button>
+    <button class="btn btn-primary btn-sm px-3" @click="save()" :disabled="saving">保存</button>
+  </div>
+</div>
+<div class="alert" :class="msgOk ? 'alert-success' : 'alert-danger'" x-show="msg" x-text="msg"></div>
+{% if versions|length > 1 or (tv and tv.version > 1) %}
+<div class="small text-muted mb-2">現在 第{{ tv.version }}版。過去の版：{% for v in versions[1:] %}第{{ v.version }}版（{{ v.created_at|dtfmt('%Y/%m/%d') }}）{{ '、' if not loop.last }}{% endfor %}。
+  既に報告で使われている版を変更すると、自動で新しい版になります。</div>
+{% endif %}
+
+<div class="row g-3">
+<div class="col-lg-4">
+  <div class="card mb-3"><div class="card-header">基本設定</div><div class="card-body">
+    <label class="form-label small">帳票名</label><input class="form-control mb-2" x-model="meta.name">
+    <label class="form-label small">種別</label>
+    <select class="form-select mb-2" x-model="meta.kind">{% for k, v in KINDS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+    <label class="form-label small">説明（選択画面に表示）</label><input class="form-control mb-2" x-model="meta.description">
+    <label class="form-label small">承認</label>
+    <select class="form-select mb-1" x-model="meta.approval_mode">
+      <option value="default">全体設定に従う（{{ default_steps|join('→') or 'なし' }}）</option>
+      <option value="none">承認なし（提出で完了）</option><option value="custom">この帳票だけ別の段階</option></select>
+    <input class="form-control mb-2" x-show="meta.approval_mode=='custom'" x-model="meta.approval_steps" placeholder="例：係長確認,品質保証">
+    <label class="form-label small">利用部署（未選択なら全部署）<span x-show="meta.scope=='department'" class="text-danger">※ 部署の報告は、ここで選んだ部署が提出チェックの対象</span></label>
+    <select class="form-select mb-2" multiple size="3" x-model="meta.departments">
+      {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+    <label class="form-label small">報告の単位</label>
+    <select class="form-select mb-2" x-model="meta.scope">
+      <option value="personal">個人ごと（日報・営業日報など）</option>
+      <option value="department">部署で1件（病棟日報・当直日誌など。部署の誰でも書き継げる）</option></select>
+    <div class="border rounded p-2 mb-2 bg-body-tertiary">
+      <label class="form-label small fw-bold mb-1">提出ルール（未提出チェック・催促に使用）</label>
+      <select class="form-select form-select-sm mb-1" x-model="meta.rule.freq">
+        <option value="none">提出義務なし（任意）</option><option value="daily">毎日</option>
+        <option value="weekly">毎週</option><option value="monthly">毎月</option></select>
+      <template x-if="meta.rule.freq=='daily'"><div class="small">対象曜日：
+        <template x-for="(w,i) in '月火水木金土日'.split('')"><label class="me-1"><input type="checkbox" :value="i" :checked="meta.rule.weekdays.includes(i)" @change="$event.target.checked ? meta.rule.weekdays.push(i) : meta.rule.weekdays.splice(meta.rule.weekdays.indexOf(i),1)"><span x-text="w"></span></label></template></div></template>
+      <template x-if="meta.rule.freq!='none'"><div class="small mt-1">
+        期限：期間の終わりから <input type="number" min="0" max="31" class="form-control form-control-sm d-inline" style="width:4.5em" x-model.number="meta.rule.due_days"> 日後まで
+        <template x-if="meta.scope=='personal'"><div class="mt-1">対象の権限：
+          {% for k, v in ROLES.items() %}<label class="me-1"><input type="checkbox" value="{{ k }}" x-model="meta.rule.roles"> {{ v }}</label>{% endfor %}
+          <div class="text-muted">未選択なら全員（職員の「提出チェック対象」がONの人）</div></div></template>
+      </div></template>
+    </div>
+    <div class="form-check"><input class="form-check-input" type="checkbox" id="cr" x-model="meta.customer_report"><label class="form-check-label" for="cr">顧客向け報告書を作る</label></div>
+    <div class="form-check"><input class="form-check-input" type="checkbox" id="ac" x-model="meta.active"><label class="form-check-label" for="ac">利用中</label></div>
+  </div></div>
+  <div class="card mb-3"><div class="card-header">PDFの帳票レイアウト</div><div class="card-body small">
+    <div class="fw-bold">社内用</div>
+    <input class="form-control form-control-sm mb-1" x-model="layout.internal.title" placeholder="タイトル（空なら帳票名）">
+    <select class="form-select form-select-sm mb-1" x-model="layout.internal.style"><option value="standard">通常</option><option value="photo_ledger">写真台帳（1ページ3枚）</option></select>
+    <label><input type="checkbox" x-model="layout.internal.show_approvals"> 承認履歴を載せる</label>
+    <label><input type="checkbox" x-model="layout.internal.show_comments"> コメントを載せる</label>
+    <template x-if="meta.customer_report"><div class="mt-2">
+      <div class="fw-bold">顧客用</div>
+      <input class="form-control form-control-sm mb-1" x-model="layout.customer.title" placeholder="例：作業完了報告書">
+      <textarea class="form-control form-control-sm mb-1" rows="2" x-model="layout.customer.greeting" placeholder="あいさつ文"></textarea>
+      <select class="form-select form-select-sm mb-1" x-model="layout.customer.style"><option value="standard">通常</option><option value="photo_ledger">写真台帳</option></select>
+      <label>写真の列数 <input type="number" min="1" max="3" class="form-control form-control-sm d-inline" style="width:4em" x-model.number="layout.customer.photo_cols"></label>
+      <label><input type="checkbox" x-model="layout.customer.show_signature"> 署名を載せる</label>
+      <div class="text-muted mt-1">顧客用PDF・確認ページには「社内のみ」の項目は出ません。</div>
+    </div></template>
+  </div></div>
+  {% if tpl %}
+  <div class="card mb-3"><div class="card-header">既存データの取込</div><div class="card-body small">
+    <form method="post" action="{{ R }}/admin/templates/{{ tpl.id }}/import-reports" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="file" name="file" accept=".csv" class="form-control form-control-sm mb-1" required>
+      <button class="btn btn-outline-primary btn-sm w-100">過去の日報をCSVから取込</button></form>
+    <div class="text-muted mt-1">列：報告日, 報告者ID, 各項目の表示名…, 状態（承認済/提出済）</div>
+  </div></div>
+  {% endif %}
+</div>
+
+<div class="col-lg-8">
+  <template x-if="jsonMode">
+    <div><textarea class="form-control font-monospace small" rows="30" x-model="jsonText"></textarea>
+      <button class="btn btn-outline-primary btn-sm mt-2" @click="applyJson()">JSONを反映</button></div>
+  </template>
+  <template x-if="!jsonMode"><div>
+  <template x-for="(f, i) in fields" :key="f._id">
+    <div class="fcard" :class="{heading: f.type=='heading'}">
+      <div class="fhead" @click="open = open === f._id ? null : f._id">
+        <span class="text-muted small" x-text="i+1"></span>
+        <b x-text="f.label || '(無題)'"></b>
+        <span class="badge text-bg-light border" x-text="types[f.type]"></span>
+        <span class="badge bg-danger" x-show="f.required">必須</span>
+        <span class="badge bg-secondary" x-show="f.audience=='internal'">社内のみ</span>
+        <span class="badge bg-success" x-show="f.audience=='customer'">顧客向け</span>
+        <span class="badge bg-warning text-dark" x-show="f.show_if && f.show_if.field">条件表示</span>
+        <span class="ms-auto d-flex gap-1" @click.stop>
+          <button class="btn btn-sm btn-light" @click="move(i,-1)" :disabled="i==0">↑</button>
+          <button class="btn btn-sm btn-light" @click="move(i,1)" :disabled="i==fields.length-1">↓</button>
+          <button class="btn btn-sm btn-light" @click="dup(i)" title="複製">⧉</button>
+          <button class="btn btn-sm btn-light text-danger" @click="del(i)">×</button>
+        </span>
+      </div>
+      <div class="fbody" x-show="open === f._id">
+        <div class="row g-2 small">
+          <div class="col-md-5"><label class="form-label">表示名</label><input class="form-control form-control-sm" x-model="f.label"></div>
+          <div class="col-md-3"><label class="form-label">キー（半角）</label><input class="form-control form-control-sm font-monospace" x-model="f.key"></div>
+          <div class="col-md-4"><label class="form-label">種類</label><select class="form-select form-select-sm" x-model="f.type">
+            <template x-for="(v,k) in types"><option :value="k" x-text="v" :selected="k==f.type"></option></template></select></div>
+          <template x-if="f.type!='heading'"><div class="col-12 d-flex flex-wrap gap-3">
+            <label><input type="checkbox" x-model="f.required"> 必須</label>
+            <label><input type="checkbox" x-model="f.carry"> 前回の値を引き継ぐ</label>
+            <label title="本人・承認者・管理者だけが見られます"><input type="checkbox" x-model="f.restricted"> 閲覧制限</label>
+            <label x-show="f.type=='textarea'"><input type="checkbox" x-model="f.issue"> 記入があれば申し送りに登録</label>
+            <label x-show="f.type=='duration'"><input type="checkbox" :checked="f.count_work!==false" @change="f.count_work=$event.target.checked"> 作業時間の合計に含める</label>
+            <label x-show="f.type=='master'"><input type="checkbox" x-model="f.primary"> 主な集計軸にする</label>
+            <label x-show="f.type=='text'"><input type="checkbox" x-model="f.title"> 件名に含める</label>
+          </div></template>
+          <template x-if="f.type!='heading'"><div class="col-md-4"><label class="form-label">公開範囲</label>
+            <select class="form-select form-select-sm" x-model="f.audience"><option value="both">社内・顧客</option><option value="internal">社内のみ（工数・原価・社内メモ等）</option><option value="customer">顧客向けのみ</option></select></div></template>
+          <template x-if="f.type!='heading'"><div class="col-md-8"><label class="form-label">説明（入力欄の下に表示）</label><input class="form-control form-control-sm" x-model="f.help"></div></template>
+
+          <template x-if="!['heading','photo','file','signature','location'].includes(f.type)"><div class="col-md-6"><label class="form-label">前回の別の項目から引き継ぐ</label>
+            <select class="form-select form-select-sm" x-model="f.carry_from"><option value="">しない</option>
+              <template x-for="o in fields.filter(x => x._id !== f._id && x.type === f.type)"><option :value="o.key" x-text="o.label" :selected="f.carry_from==o.key"></option></template></select>
+            <div class="form-text">例：「今日の予定」← 前日の「明日の予定」</div></div></template>
+          <template x-if="f.type=='number'"><div class="col-md-6"><label class="form-label">週報・月報・集計での集計方法</label>
+            <select class="form-select form-select-sm" x-model="f.agg"><option value="">合計</option><option value="avg">平均</option><option value="max">最大</option><option value="last">最新の値</option></select></div></template>
+          <template x-if="['select','multiselect'].includes(f.type)"><div class="col-12"><label class="form-label">選択肢（1行に1つ）</label>
+            <textarea class="form-control form-control-sm" rows="4" :value="(f.options||[]).join('\n')" @input="f.options = lines($event.target.value)"></textarea></div></template>
+          <template x-if="f.type=='checklist'"><div class="col-12"><label class="form-label">チェック項目（1行に1つ）</label>
+            <textarea class="form-control form-control-sm" rows="5" :value="(f.items||[]).join('\n')" @input="f.items = lines($event.target.value)"></textarea></div></template>
+          <template x-if="f.type=='table'"><div class="col-12"><label class="form-label">表の列</label>
+            <template x-for="(c, ci) in (f.columns = f.columns || [])" :key="ci">
+              <div class="d-flex gap-1 mb-1"><input class="form-control form-control-sm" placeholder="列名" x-model="c.label">
+                <input class="form-control form-control-sm font-monospace" style="width:8em" placeholder="キー" x-model="c.key">
+                <select class="form-select form-select-sm" style="width:8em" x-model="c.type"><option value="text">文字</option><option value="number">数値</option><option value="select">選択</option></select>
+                <input class="form-control form-control-sm" x-show="c.type=='select'" placeholder="選択肢(,区切り)" :value="(c.options||[]).join(',')" @input="c.options=$event.target.value.split(',').map(s=>s.trim()).filter(Boolean)">
+                <button class="btn btn-sm btn-light text-danger" @click="f.columns.splice(ci,1)">×</button></div>
+            </template>
+            <button class="btn btn-sm btn-outline-secondary" @click="f.columns.push({key:'c'+(f.columns.length+1), label:'', type:'text'})">＋ 列</button></div></template>
+          <template x-if="f.type=='master'"><div class="col-md-6"><label class="form-label">参照するマスタ</label>
+            <select class="form-select form-select-sm" x-model="f.master"><option value="">選択</option>
+              <template x-for="k in mtypes"><option :value="k" x-text="mtypeNames[k] + '（' + k + '）'" :selected="k==f.master"></option></template></select>
+            <div class="form-text">新しい種類はマスタ画面で追加</div></div></template>
+          <template x-if="f.type=='number'"><div class="col-12 d-flex gap-2">
+            <label>最小<input class="form-control form-control-sm" style="width:6em" x-model="f.min"></label>
+            <label>最大<input class="form-control form-control-sm" style="width:6em" x-model="f.max"></label>
+            <label>単位<input class="form-control form-control-sm" style="width:6em" x-model="f.unit"></label></div></template>
+          <template x-if="['text','textarea'].includes(f.type)"><div class="col-12"><label class="form-label">定型文（1行に1つ・ボタンで挿入）</label>
+            <textarea class="form-control form-control-sm" rows="2" :value="(f.phrases||[]).join('\n')" @input="f.phrases = lines($event.target.value)"></textarea></div></template>
+          <template x-if="f.type=='text'"><div class="col-md-6"><label class="form-label">入力形式（正規表現・任意）</label><input class="form-control form-control-sm font-monospace" x-model="f.pattern" placeholder="例：[A-Z]-\d{3}"></div></template>
+          <template x-if="!['heading','photo','file','signature','table','checklist','location'].includes(f.type)"><div class="col-md-6"><label class="form-label">初期値</label>
+            <input class="form-control form-control-sm" x-model="f.default" placeholder="today（今日）/ now（現在時刻）/ me（自分の名前）">
+          </div></template>
+
+          <template x-if="f.type!='heading'"><div class="col-12"><label class="form-label">表示条件（ある項目の値によって表示）</label>
+            <div class="d-flex gap-1 flex-wrap">
+              <select class="form-select form-select-sm" style="width:12em" :value="(f.show_if||{}).field||''" @change="setCond(f, 'field', $event.target.value)">
+                <option value="">常に表示</option>
+                <template x-for="o in fields.filter(x => x._id !== f._id && x.type !== 'heading')"><option :value="o.key" x-text="o.label" :selected="(f.show_if||{}).field==o.key"></option></template></select>
+              <template x-if="f.show_if && f.show_if.field"><div class="d-flex gap-1">
+                <select class="form-select form-select-sm" style="width:9em" x-model="f.show_if.op"><option value="eq">が次と同じ</option><option value="ne">が次と違う</option><option value="in">が次のいずれか</option><option value="filled">が入力済み</option><option value="empty">が未入力</option><option value="gt">が次より大きい</option><option value="lt">が次より小さい</option></select>
+                <input class="form-control form-control-sm" style="width:12em" x-show="!['filled','empty'].includes(f.show_if.op)" :value="Array.isArray(f.show_if.value)?f.show_if.value.join(','):(f.show_if.value||'')"
+                  @input="f.show_if.value = f.show_if.op=='in' ? $event.target.value.split(',').map(s=>s.trim()) : $event.target.value" placeholder="値（いずれかは , 区切り）">
+              </div></template>
+            </div></div></template>
+          <div class="col-md-4"><label class="form-label">幅</label><select class="form-select form-select-sm" x-model="f.width"><option value="">全幅</option><option value="half">半分</option></select></div>
+        </div>
+      </div>
+    </div>
+  </template>
+  <div class="d-flex flex-wrap gap-1 mt-2">
+    <span class="small text-muted align-self-center me-1">項目を追加：</span>
+    <template x-for="(v,k) in types"><button class="btn btn-sm btn-outline-primary" @click="add(k)" x-text="v.replace(/（.*）/, '')"></button></template>
+  </div>
+  </div></template>
+</div>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function builder(init) {
+  let seq = 0;
+  const L = Object.assign({internal: {}, customer: {}}, init.layout || {});
+  L.internal = Object.assign({title: '', style: 'standard', show_approvals: true, show_comments: true}, L.internal || {});
+  L.customer = Object.assign({title: '作業完了報告書', style: 'standard', photo_cols: 2, show_signature: true,
+    greeting: '下記のとおり作業を完了いたしましたのでご報告いたします。'}, L.customer || {});
+  init.meta.departments = (init.meta.departments || []).map(String);
+  init.meta.rule = Object.assign({freq: 'none', weekdays: [0, 1, 2, 3, 4], due_days: 0, roles: [], departments: []}, init.meta.rule || {});
+  return {
+    id: init.id, meta: init.meta, layout: L, types: init.types, mtypes: init.mtypes, mtypeNames: init.mtypeNames,
+    fields: init.fields.map(f => Object.assign({_id: ++seq, audience: 'both'}, f)),
+    open: null, saving: false, msg: '', msgOk: true, jsonMode: false, jsonText: '',
+    lines(s) { return s.split('\n').map(x => x.trim()).filter(Boolean); },
+    newKey(type) { let n = this.fields.length + 1, k; do { k = type.replace('multiselect', 'multi') + n++; } while (this.fields.some(f => f.key === k)); return k; },
+    add(type) {
+      const f = {_id: ++seq, key: this.newKey(type), label: '', type, audience: 'both'};
+      if (['select', 'multiselect'].includes(type)) f.options = ['はい', 'いいえ'];
+      if (type === 'checklist') f.items = ['項目1'];
+      if (type === 'table') f.columns = [{key: 'c1', label: '内容', type: 'text'}];
+      if (type === 'master') f.master = this.mtypes[0] || '';
+      this.fields.push(f); this.open = f._id;
+    },
+    move(i, d) { const f = this.fields.splice(i, 1)[0]; this.fields.splice(i + d, 0, f); },
+    dup(i) { const f = JSON.parse(JSON.stringify(this.fields[i])); f._id = ++seq; f.key = f.key + '_2'; this.fields.splice(i + 1, 0, f); },
+    del(i) { if (confirm('この項目を削除しますか？（既存の報告のデータは過去の版に残ります）')) this.fields.splice(i, 1); },
+    setCond(f, k, v) { if (!v) { delete f.show_if; f.show_if = null; return; } f.show_if = Object.assign({op: 'eq', value: ''}, f.show_if || {}, {[k]: v}); },
+    applyJson() {
+      try { const o = JSON.parse(this.jsonText); this.fields = o.fields.map(f => Object.assign({_id: ++seq}, f)); this.jsonMode = false; this.msg = ''; }
+      catch (e) { this.msgOk = false; this.msg = 'JSONの形式が正しくありません：' + e.message; }
+    },
+    clean() {
+      return this.fields.map(f => {
+        const o = {};
+        for (const [k, v] of Object.entries(f)) {
+          if (k === '_id' || v === '' || v === null || v === undefined || v === false) continue;
+          if (k === 'audience' && v === 'both') continue;
+          o[k] = v;
+        }
+        if (f.count_work === false) o.count_work = false;
+        if (o.show_if && !o.show_if.field) delete o.show_if;
+        return o;
+      });
+    },
+    async save() {
+      if (this.jsonMode) this.applyJson();
+      this.saving = true; this.msg = '';
+      const meta = Object.assign({}, this.meta);
+      meta.approval_steps = meta.approval_mode === 'default' ? 'default' : (meta.approval_mode === 'none' ? '' : meta.approval_steps);
+      const layout = {internal: this.layout.internal};
+      if (meta.customer_report) layout.customer = this.layout.customer;
+      try {
+        const url = this.id ? `/admin/templates/${this.id}` : '/admin/templates/new';
+        const b = await WN.api(url, {meta, schema: {fields: this.clean()}, pdf_layout: layout});
+        if (b.ok) {
+          this.msgOk = true; this.msg = `保存しました（第${b.version}版）`;
+          if (!this.id) location.href = WN.base + '/admin/templates/' + b.id;
+        } else { this.msgOk = false; this.msg = b.error; }
+      } catch (e) { this.msgOk = false; this.msg = e.message; }
+      this.saving = false;
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    },
+  };
+}
+</script>
+{% endblock %}

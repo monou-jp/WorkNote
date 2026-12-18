@@ -1,0 +1,149 @@
+{
+ "format": "worknote-pack/1",
+ "pack": {
+  "id": "visit",
+  "name": "訪問サービスパック",
+  "version": "1.0",
+  "description": "訪問記録（移動時間・滞在時間を分けて記録）。集計軸は「訪問先」。",
+  "author": "門王 (monou.jp)",
+  "license": "MIT"
+ },
+ "master_types": [
+  {
+   "key": "client",
+   "name": "訪問先",
+   "is_customer": true
+  }
+ ],
+ "templates": [
+  {
+   "name": "訪問記録",
+   "kind": "work",
+   "primary_master": "client",
+   "customer_report": true,
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "client",
+      "label": "訪問先",
+      "type": "master",
+      "master": "client",
+      "required": true,
+      "primary": true
+     },
+     {
+      "key": "travel",
+      "label": "移動時間",
+      "type": "duration",
+      "audience": "internal",
+      "count_work": true
+     },
+     {
+      "key": "travel_km",
+      "label": "移動距離",
+      "type": "number",
+      "unit": "km",
+      "audience": "internal",
+      "width": "half"
+     },
+     {
+      "key": "stay",
+      "label": "滞在時間",
+      "type": "duration",
+      "required": true,
+      "count_work": true
+     },
+     {
+      "key": "services",
+      "label": "実施内容",
+      "type": "multiselect",
+      "required": true,
+      "options": [
+       "定期訪問",
+       "点検",
+       "相談対応",
+       "配送・設置",
+       "説明・研修",
+       "その他"
+      ]
+     },
+     {
+      "key": "content",
+      "label": "訪問内容",
+      "type": "textarea",
+      "required": true
+     },
+     {
+      "key": "location",
+      "label": "訪問場所（位置情報）",
+      "type": "location",
+      "audience": "internal"
+     },
+     {
+      "key": "next_visit",
+      "label": "次回訪問予定",
+      "type": "date",
+      "width": "half"
+     },
+     {
+      "key": "issues",
+      "label": "問題点・申し送り",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal",
+      "help": "社内向け。記入すると申し送りとして登録され、解決まで追跡されます",
+      "phrases": [
+       "特になし"
+      ]
+     },
+     {
+      "key": "internal_memo",
+      "label": "社内メモ",
+      "type": "textarea",
+      "audience": "internal",
+      "help": "顧客向け報告書には出ません"
+     },
+     {
+      "key": "client_sign",
+      "label": "確認サイン",
+      "type": "signature"
+     }
+    ]
+   },
+   "pdf_layout": {
+    "customer": {
+     "title": "訪問報告書",
+     "greeting": "本日はありがとうございました。訪問内容を下記のとおりご報告いたします。"
+    }
+   }
+  }
+ ],
+ "phrases": [],
+ "sample": {
+  "masters": [
+   {
+    "type": "client",
+    "code": "V-01",
+    "name": "篠山 太郎 様"
+   },
+   {
+    "type": "client",
+    "code": "V-02",
+    "name": "有限会社 黒豆本舗"
+   },
+   {
+    "type": "client",
+    "code": "V-03",
+    "name": "西紀 地区センター"
+   }
+  ]
+ }
+}

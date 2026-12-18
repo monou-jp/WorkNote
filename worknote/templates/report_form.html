@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% block title %}{{ '編集' if report else '新規' }}：{{ tpl.name }}{% endblock %}
+{% block content %}
+{% set cfg = {
+  'fields': schema.fields, 'uploadMax': upload_max, 'data': data, 'attachments': attachments, 'templateId': tpl.id, 'templateName': tpl.name,
+  'reportId': report.id if report else None, 'uuid': report.uuid if report else None,
+  'reportDate': report_date.isoformat(), 'periodEnd': (period[1].isoformat() if period else ''),
+  'status': report.status if report else 'new', 'kind': tpl.kind, 'photoMax': photo_max,
+  'needReason': (report.status in ('submitted','approved')) if report else False,
+  'updatedAt': report.updated_at.isoformat() if report else None, 'preview': preview is defined and preview,
+  'handover': handover } %}
+<script type="application/json" id="form-cfg">{{ cfg|tojson }}</script>
+<div x-data="reportForm(JSON.parse(document.getElementById('form-cfg').textContent))" class="wn-form" x-cloak>
+
+<div class="d-flex justify-content-between align-items-start mb-2">
+  <div>
+    <div class="small text-muted">{{ tpl.kind_label }}{% if tpl.scope == 'department' %}・<b>部署の報告：{{ (report.department.name if report and report.department else (user.department.name if user.department else '')) }}</b>{% endif %}{% if report %}・No.{{ report.id }}・{{ report.status_label }}{% endif %}{% if tv.version > 1 %}・様式 第{{ tv.version }}版{% endif %}</div>
+    <h1 class="h5 mb-0 fw-bold">{{ tpl.name }}</h1>
+  </div>
+  {% if preview is defined and preview %}<span class="badge bg-info">プレビュー</span>{% endif %}
+  {% if not report and prev %}<a href="{{ R }}/reports/new?copy={{ prev.id }}" class="btn btn-outline-secondary btn-sm">{{ icon('copy') }} 前回をコピー</a>{% endif %}
+</div>
+
+<div id="form-msg" class="alert" :class="'alert-' + msgKind" x-show="msg" x-text="msg"></div>
+<template x-if="restore">
+  <div class="alert alert-info d-flex flex-wrap gap-2 align-items-center">入力途中のデータが端末に残っています（<span x-text="new Date(restore.at).toLocaleString('ja-JP')"></span>）。
+    <button class="btn btn-sm btn-primary" @click="doRestore()">復元する</button><button class="btn btn-sm btn-outline-secondary" @click="dropRestore()">破棄</button></div>
+</template>
+{% if last_reject %}<div class="alert alert-danger"><b>差し戻し理由（{{ last_reject.user.name if last_reject.user }}）：</b>{{ last_reject.comment }}</div>{% endif %}
+
+{# 申し送り（現場などを選ぶと表示） #}
+<template x-if="handover.length">
+  <div class="card handover mb-2"><div class="card-body py-2">
+    <div class="fw-bold small mb-1">{{ icon('pin') }} この対象の申し送り（未解決）</div>
+    <template x-for="h in handover" :key="h.id"><div class="small">
+      <span :class="h.priority=='high' ? 'prio-high' : ''" x-text="(h.priority=='high'?'❗':'') + h.title"></span>
+      <span class="text-muted" x-text="'（' + h.date + ' ' + h.by + '・' + h.status + '）'"></span>
+      <a :href="WN.base + '/issues/' + h.id" target="_blank">詳細</a></div></template>
+  </div></div>
+</template>
+
+{# 報告日・期間 #}
+{% set has_date = schema.fields|selectattr('key','in',['work_date','date'])|list %}
+{% if tpl.kind in ('weekly','monthly') %}
+<div class="field">
+  <div class="field-label">対象期間</div>
+  <div class="d-flex gap-2 align-items-center flex-wrap">
+    <input type="date" class="form-control" style="max-width:11em" x-model="reportDate"> 〜
+    <input type="date" class="form-control" style="max-width:11em" x-model="periodEnd">
+    {% if not report %}<a :href="WN.base + '/reports/new?template={{ tpl.id }}&compose=1&start=' + reportDate" class="btn btn-outline-primary btn-sm">日報から下書きを作成</a>{% endif %}
+  </div>
+</div>
+{% elif not has_date %}
+<div class="field">
+  <div class="field-label">報告日</div>
+  <input type="date" class="form-control" style="max-width:11em" x-model="reportDate">
+</div>
+{% endif %}
+
+<div class="fields">
+{% for f in schema.fields %}
+{% set k = f.key %}
+{% if f.type == 'heading' %}
+<div class="section-head" x-show="visible('{{ k }}')">{{ f.label }}</div>
+{% else %}
+<div class="field {{ 'col-half' if f.width == 'half' }}" :class="{'has-error': errors['{{ k }}']}" x-show="visible('{{ k }}')">
+  <div class="field-label">
+    <span>{{ f.label }}</span>
+    {% if f.required %}<span class="req">必須</span>{% endif %}
+    {% if f.restricted %}<span class="aud aud-restricted" title="本人と上長だけが見られます">{{ icon('lock') }} 閲覧制限</span>{% endif %}
+    {% if f.audience == 'internal' %}<span class="aud aud-internal">社内のみ</span>{% elif f.audience == 'customer' %}<span class="aud aud-customer">顧客向け</span>{% endif %}
+    {% if f.issue %}<span class="aud" style="background:#fff3cd">申し送り</span>{% endif %}
+  </div>
+  {% if f.help %}<div class="form-text mt-0 mb-1">{{ f.help }}</div>{% endif %}
+
+  {% if f.type in ('text','textarea') %}
+    {% if f.type == 'text' %}
+      <input type="text" class="form-control" x-model="d['{{ k }}']" placeholder="{{ f.placeholder or '' }}">
+    {% else %}
+      <textarea class="form-control" rows="{{ f.rows or 3 }}" x-model="d['{{ k }}']" placeholder="{{ f.placeholder or '' }}"></textarea>
+    {% endif %}
+    <div class="d-flex flex-wrap align-items-center">
+      {% for p in (f.phrases or []) + phrases.get(k, []) + (phrases.get('*', []) if f.type == 'textarea' else []) %}
+      <button type="button" class="btn btn-outline-secondary phrase-btn" @click="addPhrase('{{ k }}', {{ p|ja }})">{{ p[:20] }}{{ '…' if p|length > 20 }}</button>
+      {% endfor %}
+      <button type="button" class="btn btn-link btn-sm phrase-btn ms-auto" x-show="voiceSupported()" @click="voice('{{ k }}')"
+        x-text="listening && listeningKey=='{{ k }}' ? '■ 停止' : '🎤 音声入力'"></button>
+    </div>
+
+  {% elif f.type == 'number' %}
+    <div class="input-group" style="max-width:16em">
+      <input type="number" inputmode="decimal" step="any" class="form-control" x-model="d['{{ k }}']"
+        {% if f.min not in (None,'') %}min="{{ f.min }}"{% endif %} {% if f.max not in (None,'') %}max="{{ f.max }}"{% endif %}>
+      {% if f.unit %}<span class="input-group-text">{{ f.unit }}</span>{% endif %}
+    </div>
+
+  {% elif f.type == 'date' %}
+    <input type="date" class="form-control" style="max-width:12em" x-model="d['{{ k }}']"
+      {% if k in ('work_date','date') %}@change="reportDate = d['{{ k }}']"{% endif %}>
+
+  {% elif f.type == 'time' %}
+    <div class="d-flex gap-2"><input type="time" class="form-control time-big" style="max-width:9em" x-model="d['{{ k }}']">
+      <button type="button" class="btn btn-outline-secondary" @click="d['{{ k }}'] = nowHM()">今</button></div>
+
+  {% elif f.type == 'duration' %}
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <div class="input-group" style="width:auto"><span class="input-group-text">開始</span>
+        <input type="time" class="form-control time-big" style="max-width:8em" x-model="d['{{ k }}'].start">
+        <button type="button" class="btn btn-outline-success" @click="setNow('{{ k }}','start')">今</button></div>
+      <div class="input-group" style="width:auto"><span class="input-group-text">終了</span>
+        <input type="time" class="form-control time-big" style="max-width:8em" x-model="d['{{ k }}'].end">
+        <button type="button" class="btn btn-outline-danger" @click="setNow('{{ k }}','end')">今</button></div>
+      <div class="input-group" style="width:auto"><span class="input-group-text">休憩</span>
+        <input type="number" inputmode="numeric" class="form-control" style="max-width:5em" x-model="d['{{ k }}'].break"><span class="input-group-text">分</span></div>
+      <span class="fw-bold" x-show="calc(d['{{ k }}'])" x-text="'計 ' + hm(calc(d['{{ k }}']))"></span>
+    </div>
+
+  {% elif f.type == 'select' %}
+    {% if f.options|length <= 8 %}
+      <div>{% for o in f.options %}<button type="button" class="chip" :class="{on: d['{{ k }}'] === {{ o|ja }}}"
+        @click="d['{{ k }}'] = d['{{ k }}'] === {{ o|ja }} ? '' : {{ o|ja }}">{{ o }}</button>{% endfor %}</div>
+    {% else %}
+      <select class="form-select" x-model="d['{{ k }}']"><option value="">選択してください</option>
+        {% for o in f.options %}<option>{{ o }}</option>{% endfor %}</select>
+    {% endif %}
+
+  {% elif f.type == 'multiselect' %}
+    <div>{% for o in f.options %}<button type="button" class="chip" :class="{on: d['{{ k }}'].includes({{ o|ja }})}"
+      @click="toggleMulti('{{ k }}', {{ o|ja }})">{{ o }}</button>{% endfor %}</div>
+
+  {% elif f.type == 'checklist' %}
+    <div class="text-end"><button type="button" class="btn btn-sm btn-outline-success" @click="checkAll('{{ k }}')">未入力をすべて「良」</button></div>
+    {% for it in f['items'] %}
+    <div class="chk-row">
+      <span class="name">{{ it }}</span>
+      <button type="button" class="chk-btn ok" :class="{on: d['{{ k }}'][{{ it|ja }}].v=='ok'}" @click="check('{{ k }}', {{ it|ja }}, 'ok')">良</button>
+      <button type="button" class="chk-btn ng" :class="{on: d['{{ k }}'][{{ it|ja }}].v=='ng'}" @click="check('{{ k }}', {{ it|ja }}, 'ng')">否</button>
+      <button type="button" class="chk-btn na" :class="{on: d['{{ k }}'][{{ it|ja }}].v=='na'}" @click="check('{{ k }}', {{ it|ja }}, 'na')">－</button>
+      <input type="text" class="form-control form-control-sm" placeholder="備考" style="flex:1 1 100%"
+        x-show="d['{{ k }}'][{{ it|ja }}].v=='ng' || d['{{ k }}'][{{ it|ja }}].note" x-model="d['{{ k }}'][{{ it|ja }}].note">
+    </div>
+    {% endfor %}
+
+  {% elif f.type == 'table' %}
+    <template x-for="(row, i) in d['{{ k }}']" :key="i">
+      <div class="border rounded p-2 mb-2 bg-light">
+        <div class="row g-1">
+        {% for c in f.columns %}
+          <div class="col-6 col-md">
+            <label class="small text-muted">{{ c.label }}</label>
+            {% if c.type == 'select' %}
+            <select class="form-select form-select-sm" x-model="row['{{ c.key }}']"><option value=""></option>{% for o in c.options or [] %}<option>{{ o }}</option>{% endfor %}</select>
+            {% else %}
+            <input class="form-control form-control-sm" {% if c.type == 'number' %}type="number" inputmode="decimal" step="any"{% else %}type="text"{% endif %} x-model="row['{{ c.key }}']">
+            {% endif %}
+          </div>
+        {% endfor %}
+        </div>
+        <div class="text-end mt-1"><button type="button" class="btn btn-sm btn-link" @click="copyRow('{{ k }}', i)">複製</button>
+          <button type="button" class="btn btn-sm btn-link text-danger" @click="delRow('{{ k }}', i)">削除</button></div>
+      </div>
+    </template>
+    <button type="button" class="btn btn-sm btn-outline-primary" @click="addRow('{{ k }}')">＋ 行を追加</button>
+
+  {% elif f.type == 'master' %}
+    {% set items = masters.get(f.master, []) %}
+    <select class="form-select" x-model="d['{{ k }}']" @change="masterChanged('{{ k }}')">
+      <option value="">選択してください</option>
+      {% for it in items %}<option value="{{ it.id }}">{{ (it.code ~ ' ') if it.code }}{{ it.name }}</option>{% endfor %}
+    </select>
+    {% if not items %}<div class="form-text text-danger">選択肢（マスタ）が未登録です。管理者に登録を依頼してください。</div>{% endif %}
+
+  {% elif f.type == 'photo' %}
+    <div class="thumbs mb-2">
+      <template x-for="id in d['{{ k }}']" :key="id">
+        <div class="thumb" x-show="atts[id]">
+          <img :src="atts[id] && atts[id].src" @click="annotate('{{ k }}', id)" title="タップで書き込み">
+          <span class="badge bg-warning text-dark pending" x-show="atts[id] && atts[id].pending">未送信</span>
+          <button type="button" class="btn btn-danger btn-sm x" @click="removeAtt('{{ k }}', id)">×</button>
+          <input type="text" class="form-control form-control-sm mt-1" placeholder="説明" x-model="atts[id].caption" @change="saveMeta(id)">
+          {% if tpl.customer_report and f.audience != 'internal' %}
+          <label class="small"><input type="checkbox" x-model="atts[id].customer_visible" @change="saveMeta(id)"> 顧客に見せる</label>
+          {% endif %}
+        </div>
+      </template>
+    </div>
+    <label class="btn btn-outline-primary">{{ icon('camera') }} 撮影・選択
+      <input type="file" accept="image/*" capture="environment" multiple hidden @change="onPhotos('{{ k }}', $event)"></label>
+    <label class="btn btn-outline-secondary">{{ icon('upload') }} アルバムから
+      <input type="file" accept="image/*" multiple hidden @change="onPhotos('{{ k }}', $event)"></label>
+    <div class="form-text">写真をタップすると矢印や丸を書き込めます。</div>
+
+  {% elif f.type == 'file' %}
+    <template x-for="id in d['{{ k }}']" :key="id">
+      <div class="d-flex gap-2 align-items-center mb-1" x-show="atts[id]">{{ icon('note') }} <span x-text="atts[id] && atts[id].name"></span>
+        <span class="badge bg-warning text-dark" x-show="atts[id] && atts[id].pending">未送信</span>
+        <button type="button" class="btn btn-sm btn-link text-danger" @click="removeAtt('{{ k }}', id)">削除</button></div>
+    </template>
+    <label class="btn btn-outline-secondary btn-sm">ファイルを選択<input type="file" multiple hidden @change="onFiles('{{ k }}', $event)"></label>
+
+  {% elif f.type == 'signature' %}
+    <template x-if="d['{{ k }}'] && atts[d['{{ k }}']]">
+      <div class="d-flex align-items-end gap-2"><img :src="atts[d['{{ k }}']].src" class="sig-img">
+        <button type="button" class="btn btn-sm btn-outline-secondary" @click="sigRedo('{{ k }}')">書き直す</button></div>
+    </template>
+    <template x-if="!d['{{ k }}']">
+      <div>
+        <canvas class="sig-pad" id="sig-{{ k }}" x-init="$nextTick(() => sigInit('{{ k }}', $el))"></canvas>
+        <div class="d-flex gap-2 mt-1"><button type="button" class="btn btn-sm btn-outline-secondary" @click="sigClear('{{ k }}')">消す</button>
+          <button type="button" class="btn btn-sm btn-primary" @click="sigDone('{{ k }}')">署名を確定</button>
+          <span class="small text-muted align-self-center">枠内に指で署名してください</span></div>
+      </div>
+    </template>
+
+  {% elif f.type == 'location' %}
+    <div class="d-flex gap-2 align-items-center">
+      <button type="button" class="btn btn-outline-primary btn-sm" @click="locate('{{ k }}')">{{ icon('pin') }} 現在地を記録</button>
+      <span class="small" x-show="d['{{ k }}'] && d['{{ k }}'].loading">取得中…</span>
+      <span class="small" x-show="d['{{ k }}'] && d['{{ k }}'].lat" x-text="d['{{ k }}'] && d['{{ k }}'].lat ? d['{{ k }}'].lat.toFixed(5) + ', ' + d['{{ k }}'].lng.toFixed(5) + '（±' + d['{{ k }}'].acc + 'm）' : ''"></span>
+      <button type="button" class="btn btn-sm btn-link text-danger" x-show="d['{{ k }}'] && d['{{ k }}'].lat" @click="d['{{ k }}'] = null">消す</button>
+    </div>
+  {% endif %}
+
+  {% if tpl.kind in ('weekly','monthly') and k == 'summary' %}
+  <button type="button" class="btn btn-sm btn-outline-primary mt-1" @click="aiSummary('{{ k }}')">
+    {{ 'AIで日報を要約' if ai_enabled else '日報から集約' }}</button>
+  {% endif %}
+  <div class="text-danger small mt-1" x-show="errors['{{ k }}']" x-text="errors['{{ k }}']"></div>
+</div>
+{% endif %}
+{% endfor %}
+</div>
+
+<div class="small text-muted mb-2" x-show="totalMinutes()">作業時間 合計：<b x-text="hm(totalMinutes())"></b></div>
+
+<div class="field" x-show="{{ 'true' if report and report.status in ('submitted','approved') else 'false' }}">
+  <div class="field-label">修正理由 <span class="req">必須</span></div>
+  <input type="text" class="form-control" x-model="reason" placeholder="提出後の修正は履歴に残ります">
+</div>
+
+<details class="mb-3 small"><summary>この入力内容を「定型パターン」として保存する</summary>
+  <div class="d-flex gap-2 mt-2"><input type="text" class="form-control form-control-sm" style="max-width:20em" x-model="patternName" placeholder="パターン名（例：A現場の定例作業）">
+  <span class="text-muted align-self-center">保存・提出時に一緒に保存されます</span></div>
+</details>
+
+<div class="form-actions">
+  <div class="d-flex gap-2 justify-content-end flex-wrap">
+    {% if report %}<a href="{{ R }}/reports/{{ report.id }}" class="btn btn-outline-secondary me-auto">戻る</a>{% else %}<a href="{{ R }}/" class="btn btn-outline-secondary me-auto">やめる</a>{% endif %}
+    {% if not report or report.status in ('draft','rejected') %}
+      <button type="button" class="btn btn-outline-primary" :disabled="saving" @click="save('draft')">一時保存</button>
+      <button type="button" class="btn btn-accent px-4" :disabled="saving" @click="save('submit')">
+        <span x-show="saving" class="spinner-border spinner-border-sm"></span> 提出する</button>
+    {% else %}
+      <button type="button" class="btn btn-primary px-4" :disabled="saving" @click="save('draft')">修正を保存</button>
+    {% endif %}
+  </div>
+</div>
+
+{# 写真への書き込み #}
+<template x-if="anno">
+  <div class="anno-wrap">
+    <div class="anno-tools">
+      <button type="button" class="btn btn-sm" :class="anno.color=='#e63946'?'btn-danger':'btn-outline-light'" @click="anno.color='#e63946'">赤</button>
+      <button type="button" class="btn btn-sm" :class="anno.color=='#ffd166'?'btn-warning':'btn-outline-light'" @click="anno.color='#ffd166'">黄</button>
+      <button type="button" class="btn btn-sm" :class="anno.color=='#ffffff'?'btn-light':'btn-outline-light'" @click="anno.color='#ffffff'">白</button>
+      <button type="button" class="btn btn-sm btn-outline-light" @click="anno.width = anno.width==6 ? 12 : 6" x-text="anno.width==6 ? '細' : '太'"></button>
+      <button type="button" class="btn btn-sm btn-outline-light" @click="annoUndo()">戻す</button>
+      <button type="button" class="btn btn-sm btn-secondary" @click="anno=null">やめる</button>
+      <button type="button" class="btn btn-sm btn-primary" @click="annoSave()">保存</button>
+    </div>
+    <canvas x-ref="annoCanvas"></canvas>
+  </div>
+</template>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ R }}/static/form.js"></script>
+{% endblock %}

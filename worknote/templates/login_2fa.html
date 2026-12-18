@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}確認コード{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-4"><div class="col-sm-8 col-md-5 col-lg-4">
+  <div class="card shadow-sm"><div class="card-body p-4">
+    <h1 class="h5">{{ icon('shield') }} 2段階認証</h1>
+    <p class="small text-muted">認証アプリに表示されている6桁の確認コードを入力してください。</p>
+    {% if error %}<div class="alert alert-danger py-2 small">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ R }}/login/2fa">
+      <input type="hidden" name="next" value="{{ next }}">
+      <input name="code" class="form-control form-control-lg text-center mb-3" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required autofocus style="letter-spacing:.4em">
+      <button class="btn btn-primary w-100">確認</button>
+    </form>
+    <div class="small text-muted mt-3">端末をなくした場合は、管理者に2段階認証の解除を依頼してください。</div>
+  </div></div>
+</div></div>
+{% endblock %}

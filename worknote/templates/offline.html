@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}オフライン{% endblock %}
+{% block content %}
+<div class="text-center py-4">
+  <div class="display-6">📶</div>
+  <h1 class="h5 mt-2">通信できません</h1>
+  <p>この画面はまだ端末に保存されていません。<br>専用端末で事前に取得した新規入力画面を利用できます。</p>
+  <a href="{{ R }}/outbox" class="btn btn-outline-primary">未送信の報告を見る</a>
+  <a href="{{ R }}/reports/new" class="btn btn-primary">新しい報告</a>
+</div>
+{% endblock %}

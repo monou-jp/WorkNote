@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}設定{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<form method="post" class="row g-3">
+<input type="hidden" name="_csrf" value="{{ csrf }}">
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">事業所・帳票</div><div class="card-body">
+  <label class="form-label">事業所名</label><input name="org_name" class="form-control mb-2" value="{{ s.org_name }}">
+  <label class="form-label">顧客向け報告書の発行者表示（住所・電話など）</label>
+  <textarea name="pdf_company_info" class="form-control mb-2" rows="3">{{ s.pdf_company_info }}</textarea>
+  <label class="form-label">顧客向け報告書の末尾文</label>
+  <textarea name="customer_footer" class="form-control mb-2" rows="2">{{ s.customer_footer }}</textarea>
+  <label class="form-label">顧客向けリンクの既定有効日数</label>
+  <input type="number" name="share_link_days" class="form-control" style="max-width:8em" value="{{ s.share_link_days }}">
+</div></div></div>
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">承認・提出</div><div class="card-body">
+  <label class="form-label">承認の段階（カンマ区切り。空欄なら承認なし）</label>
+  <input name="approval_steps" class="form-control mb-1" value="{{ s.approval_steps|join(',') }}" placeholder="例：係長確認,部長承認">
+  <div class="form-text mb-2">帳票ごとに別の段階を設定することもできます（帳票の編集画面）。</div>
+  <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="allow_edit_after_approve" id="aea" {{ 'checked' if s.allow_edit_after_approve }}>
+    <label class="form-check-label" for="aea">承認後も本人が修正できる（修正すると再承認になります）</label></div>
+  <label class="form-label">報告者が見られる範囲</label>
+  <select name="reporter_visibility" class="form-select mb-2"><option value="department" {{ 'selected' if reporter_visibility == 'department' }}>同じ部署の提出済み報告も見られる（チームで共有）</option>
+    <option value="own" {{ 'selected' if reporter_visibility == 'own' }}>自分の報告のみ</option></select>
+  <div class="form-text mb-2">「閲覧制限」を付けた項目（コンディション・面談内容など）は、本人と上長以外には表示されません。</div>
+  <label class="form-label">未提出チェックの対象曜日</label>
+  <div>{% for w in '月火水木金土日' %}<label class="me-2"><input type="checkbox" name="workdays" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in s.unsubmitted_workdays }}> {{ w }}</label>{% endfor %}</div>
+  <label class="form-label mt-2">週の始まり（週報）</label>
+  <select name="week_start" class="form-select" style="max-width:8em">{% for w in '月火水木金土日' %}<option value="{{ loop.index0 }}" {{ 'selected' if s.week_start == loop.index0 }}>{{ w }}曜</option>{% endfor %}</select>
+</div></div></div>
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">写真・個人情報</div><div class="card-body">
+  <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="strip_exif" id="se" {{ 'checked' if s.strip_exif }}>
+    <label class="form-check-label" for="se">写真の位置情報など（Exif）を除去する</label></div>
+  <label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="share_allow_photos" {{ 'checked' if s.share_allow_photos }}>顧客向けページ・PDFで写真や署名などの添付を公開する</label>
+  <label class="form-label">写真の最大サイズ（長辺px）</label><input type="number" name="photo_max_px" class="form-control mb-2" style="max-width:8em" value="{{ s.photo_max_px }}">
+  <label class="form-label">写真の保存期間（日・0で無期限）</label><input type="number" name="photo_retention_days" class="form-control" style="max-width:8em" value="{{ s.photo_retention_days }}">
+  <div class="form-text">期間を過ぎた写真は <code>python manage.py purge-photos</code>（定期実行）で削除されます。報告本文は残ります。</div>
+</div></div></div>
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">集計</div><div class="card-body">
+  <label class="form-label">原価目安の時間単価（円/時・職員ごとの設定がなければこれを使用）</label>
+  <input type="number" name="default_hourly_cost" class="form-control mb-2" style="max-width:10em" value="{{ s.default_hourly_cost }}">
+  <label class="form-label">勤怠との差の警告しきい値（分）</label>
+  <input type="number" name="attendance_gap_minutes" class="form-control" style="max-width:8em" value="{{ s.attendance_gap_minutes }}">
+</div></div></div>
+<div class="col-12"><div class="card"><div class="card-header">メール送信（任意・SMTP）</div><div class="card-body row g-2">
+  <div class="col-md-4"><label class="form-label small">SMTPサーバ</label><input name="smtp_host" class="form-control" value="{{ s.smtp.host }}" placeholder="例：sv0000.xserver.jp"></div>
+  <div class="col-md-2"><label class="form-label small">ポート</label><input name="smtp_port" class="form-control" value="{{ s.smtp.port }}"></div>
+  <div class="col-md-3"><label class="form-label small">ユーザー</label><input name="smtp_user" class="form-control" value="{{ s.smtp.user }}" autocomplete="off"></div>
+  <div class="col-md-3"><label class="form-label small">パスワード{{ '（設定済）' if s.smtp.password }}</label><input type="password" name="smtp_password" class="form-control" autocomplete="new-password"></div>
+  <div class="col-md-4"><label class="form-label small">送信元アドレス</label><input name="smtp_from" class="form-control" value="{{ s.smtp['from'] }}"></div>
+  <div class="col-md-3 d-flex align-items-end"><label><input type="checkbox" name="smtp_tls" {{ 'checked' if s.smtp.tls }}> STARTTLS</label></div>
+</div></div></div>
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">{{ icon('shield') }} ログインの安全対策</div><div class="card-body">
+  <div class="row g-2">
+    <div class="col-6"><label class="form-label small">パスワードの最小文字数</label><input type="number" name="password_min_length" class="form-control" value="{{ sec.password_min_length }}" min="8"></div>
+    <div class="col-6 d-flex align-items-end"><label class="small"><input type="checkbox" name="password_require_mixed" {{ 'checked' if sec.password_require_mixed }}> 英字と数字を必須</label></div>
+    <div class="col-6"><label class="form-label small">ロックまでの失敗回数</label><input type="number" name="lockout_threshold" class="form-control" value="{{ sec.lockout_threshold }}"></div>
+    <div class="col-6"><label class="form-label small">ロック時間（分）</label><input type="number" name="lockout_minutes" class="form-control" value="{{ sec.lockout_minutes }}"></div>
+    <div class="col-12"><label class="form-label small">操作がないときの自動ログアウト（分・0でしない）</label><input type="number" name="idle_logout_minutes" class="form-control" style="max-width:8em" value="{{ sec.idle_logout_minutes }}">
+      <div class="form-text">共有端末の場合は、この設定に関係なく15分で自動ログアウトします。</div></div>
+    <div class="col-12"><label class="form-label small">2段階認証（認証アプリ）を必須にする権限</label><div>
+      {% for k, v in ROLES.items() %}<label class="me-3"><input type="checkbox" name="require_2fa_roles" value="{{ k }}" {{ 'checked' if k in sec.require_2fa_roles }}> {{ v }}</label>{% endfor %}</div>
+      <div class="form-text">医療機関では管理者・承認者の必須化をおすすめします（参考：厚生労働省「医療情報システムの安全管理に関するガイドライン」。最新版は厚労省の公表資料で確認してください）。</div></div>
+  </div>
+</div></div></div>
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">{{ icon('clock') }} 定期処理</div><div class="card-body">
+  <label class="d-block"><input type="checkbox" name="auto_remind" {{ 'checked' if auto_remind }}> 前営業日の未提出者に通知する</label>
+  <label class="d-block"><input type="checkbox" name="auto_digest" {{ 'checked' if auto_digest }}> 承認者・閲覧者に前日のまとめメールを送る（SMTP設定時）</label>
+  <label class="d-block"><input type="checkbox" name="auto_backup" {{ 'checked' if s.auto_backup }}> 毎日バックアップを作る（保持数 <input type="number" name="backup_keep" value="{{ s.backup_keep or 14 }}" class="form-control form-control-sm d-inline" style="width:4.5em">）</label>
+  <hr>
+  <label class="d-block"><input type="checkbox" name="auto_tasks_on_request" {{ 'checked' if s.auto_tasks_on_request }}> <b>アクセス時に自動実行</b>（cronが使えないレンタルサーバ向け）</label>
+  <div class="form-text">6時以降の最初のアクセスで1日1回実行します（そのアクセスは数秒遅くなります）。cron が使える場合は <code>python manage.py daily</code> を毎朝実行してください。</div>
+  <div class="small text-muted mt-2">最終実行：{{ s.tasks_last_run[:16].replace('T', ' ') if s.tasks_last_run else '未実行' }}</div>
+</div></div></div>
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">{{ icon('sun') }} 見た目</div><div class="card-body">
+  <label class="form-label small">テーマ色（ロゴ・ボタンの色）</label>
+  <div class="d-flex gap-2 align-items-center"><input type="color" name="brand_color" value="{{ s.brand_color or '#1d3557' }}" class="form-control form-control-color">
+    {% for c in ['#1d3557','#0f766e','#2563eb','#7c3aed','#b45309','#be123c','#334155'] %}<button type="button" class="btn p-0 rounded-circle" style="width:26px;height:26px;background:{{ c }}" onclick="this.form.brand_color.value='{{ c }}'"></button>{% endfor %}</div>
+  <div class="form-text">各職員は画面右上の月アイコンでダークモードに切り替えられます。</div>
+</div></div></div>
+<div class="col-12"><button class="btn btn-primary px-4">保存</button></div>
+</form>
+<form method="post" action="{{ R }}/admin/settings/test-mail" class="d-flex gap-2 mt-3"><input type="hidden" name="_csrf" value="{{ csrf }}">
+  <input type="email" name="to" class="form-control" style="max-width:20em" placeholder="テスト送信先" value="{{ user.email }}"><button class="btn btn-outline-secondary">テストメール送信</button></form>
+{% endblock %}

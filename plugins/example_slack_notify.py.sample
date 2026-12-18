@@ -1,0 +1,44 @@
+"""プラグインの見本：報告の提出・差し戻しをチャット（Webhook）に通知する
+
+使い方：
+  1. このファイルを `slack_notify.py` などの名前（拡張子 .py）にコピー
+  2. 環境変数 WORKNOTE_SLACK_WEBHOOK_URL を設定してサーバを再起動
+外部への送信が許されない閉域網では使わないでください。
+
+プラグインは register(app, hooks) を持つ .py ファイルです。
+  - hooks.on("イベント名", 関数) で処理を追加（イベント一覧は worknote/core.py の Hooks を参照）
+  - app.route(...) で独自の画面・APIを追加することもできます
+"""
+import json
+import os
+import urllib.request
+
+PLUGIN_NAME = "チャット通知（見本）"
+PLUGIN_DESCRIPTION = "報告の提出・差し戻しを Webhook に通知します"
+WEBHOOK_URL = os.environ.get("WORKNOTE_SLACK_WEBHOOK_URL", "")
+
+
+def _post(text):
+    if not WEBHOOK_URL:
+        return
+    req = urllib.request.Request(WEBHOOK_URL, data=json.dumps({"text": text}).encode(),
+                                 headers={"Content-Type": "application/json"})
+    urllib.request.urlopen(req, timeout=5)
+
+
+def register(app, hooks):
+    @hooks.on("report_submitted")
+    def on_submit(report, user):
+        _post(f"📝 {user.name}さんが「{report.title}」を提出しました")
+
+    @hooks.on("report_rejected")
+    def on_reject(report, user, comment):
+        _post(f"↩ 「{report.title}」が差し戻されました：{comment}")
+
+    @hooks.on("dashboard_cards")
+    def card(user):
+        return None   # {"title": "見出し", "html": "<p>任意のHTML</p>"} を返すとホームに表示
+
+    @app.get("/plugin/hello")
+    def hello():
+        return "プラグインからの応答です"

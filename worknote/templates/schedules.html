@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}予定{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+  <h1 class="h5 mb-0 fw-bold">予定 <small class="text-muted">{{ target.name }}</small></h1>
+  <div class="d-flex gap-2">
+    {% if users %}<form><input type="hidden" name="start" value="{{ start }}"><select name="user" class="form-select form-select-sm" onchange="this.form.submit()">
+      {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if u.id == target.id }}>{{ u.name }}</option>{% endfor %}</select></form>{% endif %}
+    <a class="btn btn-sm btn-outline-secondary" href="?start={{ start - (days[1]-days[0])*7 }}&user={{ target.id }}">‹ 前週</a>
+    <a class="btn btn-sm btn-outline-secondary" href="?start={{ today }}&user={{ target.id }}">今週</a>
+    <a class="btn btn-sm btn-outline-secondary" href="?start={{ start + (days[1]-days[0])*7 }}&user={{ target.id }}">次週 ›</a>
+  </div>
+</div>
+<div class="row g-2 mb-3">
+{% for d in days %}
+<div class="col-12 col-md">
+  <div class="card h-100 {{ 'border-primary' if d == today }}"><div class="card-header small py-1 {{ 'text-danger' if d.weekday() == 6 }} {{ 'text-primary' if d.weekday() == 5 }}">{{ d|jdate('%m/%d') }}</div>
+  <div class="card-body p-2">
+  {% for s in items if s.date == d %}
+    <div class="border rounded p-1 mb-1 small bg-light">
+      <div>{{ s.start_time }}{{ ('〜' ~ s.end_time) if s.end_time }}</div>
+      <div class="fw-semibold">{{ s.title }}</div>
+      {% if s.report %}<a href="{{ R }}/reports/{{ s.report.id }}" class="badge bg-success">報告済</a>
+      {% elif target.id == user.id %}<a href="{{ R }}/reports/new?schedule={{ s.id }}" class="badge bg-primary">報告を書く</a>{% endif %}
+      <form method="post" action="{{ R }}/schedules/{{ s.id }}/delete" class="d-inline" data-confirm="削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-link btn-sm p-0 text-danger small">削除</button></form>
+    </div>
+  {% endfor %}
+  </div></div>
+</div>
+{% endfor %}
+</div>
+<div class="card"><div class="card-header">予定を追加</div><div class="card-body">
+<form method="post" action="{{ R }}/schedules" class="row g-2">
+  <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="user" value="{{ target.id }}">
+  <div class="col-6 col-md-2"><input type="date" name="date" class="form-control" value="{{ today }}" required></div>
+  <div class="col-3 col-md-1"><input type="time" name="start_time" class="form-control"></div>
+  <div class="col-3 col-md-1"><input type="time" name="end_time" class="form-control"></div>
+  <div class="col-12 col-md-3"><select name="master" class="form-select"><option value="">対象（現場・顧客など）</option>{% for m in masters %}<option value="{{ m.id }}">[{{ m.type.name }}] {{ m.name }}</option>{% endfor %}</select></div>
+  <div class="col-12 col-md-2"><input name="title" class="form-control" placeholder="内容（空なら対象名）"></div>
+  <div class="col-6 col-md-2"><select name="template" class="form-select"><option value="">使う帳票</option>{% for t in templates %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-1"><button class="btn btn-primary w-100">追加</button></div>
+  <div class="col-12 small text-muted d-flex gap-2 align-items-center">繰り返し：<input type="number" name="repeat" value="1" min="1" max="60" class="form-control form-control-sm" style="width:5em">回、
+    <input type="number" name="every" value="7" min="1" class="form-control form-control-sm" style="width:5em">日ごと</div>
+</form>
+<div class="small text-muted mt-2">予定から報告を作ると、対象・時間が入った状態で下書きが開きます。管理者は CSV で予定を一括登録できます（管理 → バックアップ・取込）。</div>
+</div></div>
+{% endblock %}

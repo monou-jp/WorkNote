@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}職員の編集{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<form method="post" class="card card-body" style="max-width:760px">
+<input type="hidden" name="_csrf" value="{{ csrf }}">
+<div class="row g-2">
+  <div class="col-md-4"><label class="form-label">ユーザーID（半角）</label><input name="username" class="form-control" value="{{ u.username or '' }}" required autocapitalize="off"></div>
+  <div class="col-md-4"><label class="form-label">氏名</label><input name="name" class="form-control" value="{{ u.name or '' }}" required></div>
+  <div class="col-md-4"><label class="form-label">ふりがな</label><input name="kana" class="form-control" value="{{ u.kana or '' }}"></div>
+  <div class="col-md-6"><label class="form-label">メール</label><input type="email" name="email" class="form-control" value="{{ u.email or '' }}"></div>
+  <div class="col-md-3"><label class="form-label">部署</label><select name="department" class="form-select"><option value="">なし</option>
+    {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if u.department_id == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label">権限</label><select name="role" class="form-select">
+    {% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if u.role == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-4"><label class="form-label">職種・役職</label><input name="title" class="form-control" value="{{ u.title or '' }}" placeholder="看護師、主任、営業 など"></div>
+  <div class="col-md-4"><label class="form-label">職員番号</label><input name="staff_no" class="form-control" value="{{ u.staff_no or '' }}"></div>
+  <div class="col-md-4"><label class="form-label">時間単価（原価目安・円）</label><input type="number" name="hourly_cost" class="form-control" value="{{ u.hourly_cost or 0 }}"></div>
+  <div class="col-md-4"><label class="form-label">パスワード{{ '（変更時のみ）' if u.id }}</label><input type="password" name="password" class="form-control" autocomplete="new-password">
+    <label class="small"><input type="checkbox" name="must_change" value="1" checked> 次回ログイン時に本人に変更させる</label></div>
+  <div class="col-md-4 d-flex flex-column justify-content-end">
+    <label><input type="checkbox" name="active" {{ 'checked' if u.active }}> 有効</label>
+    <label><input type="checkbox" name="daily_required" {{ 'checked' if u.daily_required }}> 提出チェック（未提出）の対象</label></div>
+</div>
+<hr>
+<div class="fw-bold">閲覧・承認の範囲（承認者・閲覧者向け）</div>
+<div class="small text-muted mb-2">何も選ばなければ全体を見られます。部署や現場を選ぶと、その範囲の報告だけを閲覧・承認できます。</div>
+<div class="row g-2">
+  <div class="col-md-5"><label class="form-label small">部署</label><select name="scope_depts" class="form-select" multiple size="5">
+    {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if d.id in scope_depts }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-7"><label class="form-label small">現場・案件・顧客など</label><select name="scope_masters" class="form-select" multiple size="5">
+    {% for m in masters %}<option value="{{ m.id }}" {{ 'selected' if m.id in scope_masters }}>[{{ m.type.name }}] {{ m.name }}</option>{% endfor %}</select></div>
+</div>
+<div class="mt-3"><button class="btn btn-primary">保存</button> <a href="{{ R }}/admin/users" class="btn btn-link">戻る</a></div>
+</form>
+{% if u.id %}
+<div class="card card-body mt-3" style="max-width:760px">
+  <div class="fw-bold mb-2">{{ icon('shield') }} アカウントの状態</div>
+  <div class="small mb-2">2段階認証：{{ '有効' if u.totp_enabled else '未設定' }} ／
+    {% if u.locked_until and u.locked_until > now %}<span class="text-danger">ロック中（{{ u.locked_until|dtfmt('%H:%M') }}まで）</span>{% else %}ロックなし{% endif %}
+    {% if u.must_change_password %} ／ <span class="text-warning">次回パスワード変更</span>{% endif %}
+    ／ 最終ログイン {{ u.last_login|dtfmt or '—' }}</div>
+  <form method="post" action="{{ R }}/admin/users/{{ u.id }}/unlock" class="d-flex gap-3 flex-wrap align-items-center">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <span class="small">ロックを解除し、</span>
+    <label class="small"><input type="checkbox" name="reset_2fa" value="1"> 2段階認証をリセット（端末紛失時）</label>
+    <label class="small"><input type="checkbox" name="logout" value="1"> すべての端末をログアウト</label>
+    <button class="btn btn-sm btn-outline-warning">実行</button></form>
+</div>
+{% endif %}
+{% endblock %}

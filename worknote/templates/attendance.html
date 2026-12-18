@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}勤怠との差の確認{% endblock %}
+{% block content %}
+<div class="page-head mb-1"><div><h1>勤怠打刻と日報作業時間の差</h1></div></div>
+<p class="small text-muted">日報の作業時間は勤怠（労働時間の記録）とは別に扱います。勤怠システムの打刻データ（CSV）を取り込むと、日報の作業時間との大きな差を確認でき、労働時間の適正な把握（申告漏れ・記録漏れの点検）に役立ちます。</p>
+{% if msg %}<div class="alert alert-info">{{ msg }}</div>{% endif %}
+{% if can_import %}<div class="card card-body mb-3">
+  <form method="post" enctype="multipart/form-data" class="d-flex gap-2 flex-wrap align-items-center">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <input type="file" name="file" accept=".csv" class="form-control" style="max-width:22em" required>
+    <button class="btn btn-primary">打刻CSVを取り込む</button>
+  </form>
+  <div class="small text-muted mt-2">列：<code>ユーザーID,日付,出勤,退勤,休憩(分)</code> または <code>ユーザーID,日付,労働時間(分)</code>（UTF-8 / Shift_JIS）。同じ人・日付は上書きします。</div>
+</div>{% endif %}
+<form class="d-flex gap-2 mb-2"><input type="date" name="from" value="{{ start }}" class="form-control" style="width:auto"><input type="date" name="to" value="{{ end }}" class="form-control" style="width:auto"><button class="btn btn-outline-primary">表示</button></form>
+<div class="small mb-2">期間内の打刻データ {{ count }}件 / 差が {{ get_setting('attendance_gap_minutes') }}分以上：{{ gaps|length }}件</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0">
+<thead><tr><th>日付</th><th>氏名</th><th class="text-end">勤怠</th><th class="text-end">日報</th><th class="text-end">差</th><th></th></tr></thead><tbody>
+{% for g in gaps %}<tr><td>{{ g.date|jdate('%m/%d') }}</td><td>{{ g.user.name }}</td><td class="text-end">{{ g.attendance|hm }}</td><td class="text-end">{{ g.report|hm }}</td>
+<td class="text-end {{ 'text-danger' if g.gap > 0 else 'text-primary' }}">{{ '+' if g.gap > 0 }}{{ g.gap }}分</td>
+<td><a class="small" href="{{ R }}/reports?author={{ g.user.id }}&from={{ g.date }}&to={{ g.date }}">日報</a></td></tr>
+{% else %}<tr><td colspan="6" class="text-muted">大きな差はありません</td></tr>{% endfor %}</tbody></table></div></div>
+<p class="small text-muted mt-2">＋は勤怠の方が長い（日報に書かれていない時間がある）、−は日報の方が長い（打刻漏れ・持ち帰り作業などの可能性）ことを示します。差の理由を本人に確認する際の参考資料として使い、評価に直接用いないでください。</p>
+{% endblock %}

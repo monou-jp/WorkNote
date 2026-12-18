@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}数値の集計{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>数値の集計</h1><div class="sub">帳票の数値項目（入院数・単位数・件数・金額など）を、人・部署・月ごとに集計します</div></div>
+  {% if tpl %}<a class="btn btn-sm btn-outline-secondary no-print" href="?{{ request.query_string }}&format=csv">{{ icon('download') }} CSV</a>{% endif %}</div>
+{% if not tpls %}<div class="empty">{{ icon('hash') }}数値項目のある帳票がありません</div>{% else %}
+<form class="card card-body mb-3 no-print"><div class="row g-2">
+  <div class="col-md-3"><select name="template" class="form-select form-select-sm">{% for t in tpls %}<option value="{{ t.id }}" {{ 'selected' if tpl and t.id == tpl.id }}>{{ t.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><input type="date" name="from" value="{{ start }}" class="form-control form-control-sm"></div>
+  <div class="col-6 col-md-2"><input type="date" name="to" value="{{ end }}" class="form-control form-control-sm"></div>
+  <div class="col-6 col-md-3"><select name="axis" class="form-select form-select-sm">
+    {% for k, v in [('author','人ごと'),('department','部署ごと'),('master','集計軸ごと'),('month','月ごと'),('date','日ごと')] %}<option value="{{ k }}" {{ 'selected' if axis == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><button class="btn btn-primary btn-sm w-100">集計</button></div>
+</div></form>
+{% if res and res.fields %}
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0 align-middle">
+<thead><tr><th>区分</th><th class="text-end">件数</th>{% for f in res.fields %}<th class="text-end">{{ f.label }}<br><small class="text-muted fw-normal">{{ AGG[f.agg or 'sum'] }}{{ '・' ~ f.unit if f.unit }}</small></th>{% endfor %}</tr></thead>
+<tbody>{% for r in res.rows %}<tr><td>{{ r.label }}</td><td class="text-end">{{ r.count }}</td>{% for f in res.fields %}<td class="text-end">{{ fmt(r['values'].get(f.key)) }}</td>{% endfor %}</tr>
+{% else %}<tr><td colspan="30" class="text-muted">期間内のデータがありません</td></tr>{% endfor %}</tbody>
+{% if res.rows %}<tfoot><tr class="fw-bold"><td>全体</td><td class="text-end">{{ res.rows|sum(attribute='count') }}</td>{% for f in res.fields %}<td class="text-end">{{ fmt(res.total.get(f.key)) }}</td>{% endfor %}</tr></tfoot>{% endif %}
+</table></div></div>
+{% elif res %}<div class="empty">この帳票には数値項目がありません</div>{% endif %}
+{% endif %}
+{% endblock %}

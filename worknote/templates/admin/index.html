@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}管理{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="row g-3 mb-3">
+{% for k, label in [('users','有効な職員'),('reports','報告'),('templates','有効な帳票'),('masters','マスタ'),('attachments','添付・写真')] %}
+<div class="col-6 col-md"><div class="card card-body text-center"><div class="small text-muted">{{ label }}</div><div class="fs-4 fw-bold">{{ stats[k] }}</div></div></div>
+{% endfor %}
+</div>
+<div class="row g-3">
+<div class="col-md-6"><div class="card h-100"><div class="card-header">はじめての設定の流れ</div><div class="card-body small">
+<ol class="mb-0">
+<li><a href="{{ R }}/admin/departments">部署</a>と<a href="{{ R }}/admin/users">職員</a>を登録（CSV一括可）</li>
+<li><a href="{{ R }}/admin/masters">マスタ</a>に現場・顧客・製品などを登録（集計の軸になります）</li>
+<li><a href="{{ R }}/admin/packs">業種パック</a>を取り込み、<a href="{{ R }}/admin/templates">帳票</a>を自社用に調整</li>
+<li><a href="{{ R }}/admin/settings">設定</a>で承認段階・メール・写真の扱いを決める</li>
+<li>サーバに定期処理（バックアップ・未提出通知）を設定（README参照）</li>
+</ol></div></div></div>
+<div class="col-md-6"><div class="card h-100"><div class="card-header">拡張プラグイン</div><div class="card-body small">
+{% for p in plugins %}<div><b>{{ p.name }}</b> <code>{{ p.file }}</code><br><span class="text-muted">{{ p.description }}</span></div>
+{% else %}<span class="text-muted">読み込まれているプラグインはありません。<code>plugins/</code> フォルダに .py を置くと読み込まれます。</span>{% endfor %}
+<hr><div>勤怠・会計・販売管理との連携、業種パックの作成代行、紙帳票の再現などの<b>導入・カスタマイズ相談</b>は<br><a href="https://monou.jp/contact" target="_blank" rel="noopener">門王（monou.jp）</a>までお気軽にどうぞ。</div>
+</div></div></div>
+</div>
+{% endblock %}

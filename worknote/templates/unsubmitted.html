@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}未提出の確認{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>日報の未提出確認</h1></div></div>
+<form class="d-flex gap-2 mb-3 flex-wrap">
+  <input type="date" name="date" value="{{ d }}" class="form-control" style="width:auto" onchange="this.form.submit()">
+  <select name="department" class="form-select" style="width:auto" onchange="this.form.submit()"><option value="">全部署</option>
+    {% for x in departments %}<option value="{{ x.id }}" {{ 'selected' if dept == x.id }}>{{ x.name }}</option>{% endfor %}</select>
+</form>
+<div class="d-flex gap-1 mb-3 flex-wrap">{% for day, n in days %}
+<a href="?date={{ day }}{% if dept %}&department={{ dept }}{% endif %}" class="btn btn-sm {{ 'btn-primary' if day == d else ('btn-outline-danger' if n else 'btn-outline-success') }}">{{ day|jdate('%m/%d') }}<br><small>{{ ('未' ~ n ~ '名') if n else '全員' }}</small></a>{% endfor %}</div>
+<div class="card"><div class="card-header d-flex justify-content-between align-items-center">{{ d|jdate }} の未提出 {{ users|length }}名
+  {% if users and user.role in ('approver','admin') %}
+  <form method="post" action="{{ R }}/unsubmitted/remind"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="date" value="{{ d }}">
+    <button class="btn btn-sm btn-warning">未提出者に通知する</button></form>{% endif %}</div>
+<ul class="list-group list-group-flush">
+{% for u in users %}<li class="list-group-item d-flex justify-content-between"><span>{{ u.name }}</span><span class="small text-muted">{{ u.department.name if u.department }}</span></li>
+{% else %}<li class="list-group-item text-success">全員提出済み（または対象日ではありません）</li>{% endfor %}
+</ul></div>
+<p class="small text-muted mt-2">対象：「日報対象」にチェックのある有効な職員。対象曜日・通知は管理 → 設定で変更できます。サーバで <code>python manage.py remind</code> を毎朝実行すると自動通知できます。</p>
+{% endblock %}

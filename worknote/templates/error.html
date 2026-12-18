@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}エラー{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <div class="display-6 text-muted">{{ code }}</div>
+  <p class="lead mt-3">{{ message or {404:'ページが見つかりません', 403:'権限がありません', 500:'エラーが発生しました'}.get(code, 'エラー') }}</p>
+  <a href="{{ R }}/" class="btn btn-primary">ホームへ</a>
+</div>
+{% endblock %}

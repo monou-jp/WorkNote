@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}個人設定{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>個人設定</h1></div></div>
+{% if msg %}<div class="alert alert-success">{{ msg }}</div>{% endif %}
+{% if err %}<div class="alert alert-danger">{{ err }}</div>{% endif %}
+<div class="row g-3">
+<div class="col-md-6"><div class="card"><div class="card-header">基本情報</div><div class="card-body">
+  <div class="mb-2 small">{{ user.username }} ／ {{ user.name }} ／ {{ user.role_label }}{% if user.department %} ／ {{ user.department.name }}{% endif %}</div>
+  <form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label class="form-label">メールアドレス（未提出通知などの受信用）</label>
+    <input type="email" name="email" class="form-control mb-2" value="{{ user.email }}">
+    <button class="btn btn-primary btn-sm">保存</button></form>
+</div></div></div>
+<div class="col-md-6"><div class="card"><div class="card-header">セキュリティ</div><div class="card-body">
+  <p class="small mb-2">パスワードの変更、2段階認証（{{ '有効' if user.totp_enabled else '未設定' }}）、ログイン中の端末の確認ができます。</p>
+  <a href="{{ R }}/me/security" class="btn btn-outline-primary btn-sm">{{ icon('shield') }} パスワード・2段階認証</a>
+</div></div></div>
+<div class="col-12"><div class="card"><div class="card-header">定型パターン</div>
+<ul class="list-group list-group-flush">
+{% for p in patterns %}<li class="list-group-item d-flex justify-content-between align-items-center">
+  <span>{{ icon('star') }} {{ p.name }} <small class="text-muted">{{ p.template.name }}</small></span>
+  <span><a href="{{ R }}/reports/new?pattern={{ p.id }}" class="btn btn-sm btn-outline-primary">使う</a>
+  <form method="post" action="{{ R }}/patterns/{{ p.id }}/delete" class="d-inline" data-confirm="削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-sm btn-link text-danger">削除</button></form></span></li>
+{% else %}<li class="list-group-item small text-muted">報告の入力画面下部「定型パターンとして保存」から登録できます。</li>{% endfor %}
+</ul></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+name: Contributor agreement
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+permissions: {}
+jobs:
+  consent:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check PR description
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          with open(os.environ["GITHUB_EVENT_PATH"]) as event:
+              body = json.load(event)["pull_request"]["body"] or ""
+          expected = "- [x] WorkNote CLA v1 に同意し、この PR の貢献物を門王がソースコード公開を条件としない有償の独自ライセンスでも利用・再許諾することを許可します。"
+          if not any(line.strip().replace("[X]", "[x]") == expected for line in body.splitlines()):
+              sys.exit("CLA.md を確認し、PR テンプレートの同意欄にチェックしてください。")
+          PY

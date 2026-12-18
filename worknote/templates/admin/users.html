@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}職員{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="d-flex gap-2 mb-2 flex-wrap">
+  <a href="{{ R }}/admin/users/new" class="btn btn-primary btn-sm">＋ 職員を追加</a>
+  <a href="{{ R }}/admin/users?format=csv" class="btn btn-outline-secondary btn-sm">CSV出力</a>
+  <form method="post" action="{{ R }}/admin/users/import" enctype="multipart/form-data" class="d-flex gap-1">
+    <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="file" name="file" accept=".csv" class="form-control form-control-sm" required>
+    <button class="btn btn-outline-primary btn-sm text-nowrap">CSV取込</button></form>
+</div>
+<div class="small text-muted mb-2">CSVの列：ユーザーID, 氏名, ふりがな, メール, 部署, 権限（報告者/承認者/閲覧者/管理者）, 日報対象(1/0), 時間単価, 有効(1/0), 初期パスワード。まずCSV出力して形式を確認してください。</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0 align-middle">
+<thead><tr><th>ユーザーID</th><th>氏名</th><th>部署</th><th>権限</th><th>日報対象</th><th>最終ログイン</th><th></th></tr></thead><tbody>
+{% for u in users %}<tr class="{{ 'text-muted' if not u.active }}">
+<td><code>{{ u.username }}</code></td><td>{{ u.name }}{% if not u.active %} <span class="badge bg-secondary">無効</span>{% endif %}{% if not u.password_hash %} <span class="badge bg-warning text-dark">PW未設定</span>{% endif %}</td>
+<td>{{ u.department.name if u.department }}</td><td>{{ u.role_label }}</td><td>{{ '○' if u.daily_required }}</td>
+<td class="small">{{ u.last_login|dtfmt('%m/%d %H:%M') }}</td><td><a href="{{ R }}/admin/users/{{ u.id }}" class="btn btn-sm btn-outline-secondary">編集</a></td></tr>
+{% endfor %}</tbody></table></div></div>
+{% endblock %}

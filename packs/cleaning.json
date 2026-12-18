@@ -1,0 +1,243 @@
+{
+ "format": "worknote-pack/1",
+ "pack": {
+  "id": "cleaning",
+  "name": "清掃業パック",
+  "version": "1.0",
+  "description": "施設別の作業チェックリストと、顧客向け清掃作業報告書（前後写真・確認サイン）。集計軸は「施設」。",
+  "author": "門王 (monou.jp)",
+  "license": "MIT"
+ },
+ "master_types": [
+  {
+   "key": "facility",
+   "name": "施設",
+   "is_customer": true,
+   "has_plan": true
+  }
+ ],
+ "templates": [
+  {
+   "name": "清掃作業報告書",
+   "kind": "work",
+   "primary_master": "facility",
+   "customer_report": true,
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "facility",
+      "label": "施設",
+      "type": "master",
+      "master": "facility",
+      "required": true,
+      "primary": true,
+      "carry": true
+     },
+     {
+      "key": "worktime",
+      "label": "作業時間",
+      "type": "duration",
+      "required": true,
+      "count_work": true,
+      "help": "開始・終了ボタンでも記録できます"
+     },
+     {
+      "key": "staff_count",
+      "label": "作業人数",
+      "type": "number",
+      "unit": "名",
+      "audience": "internal",
+      "width": "half",
+      "carry": true
+     },
+     {
+      "key": "checks",
+      "label": "作業内容",
+      "type": "checklist",
+      "items": [
+       "エントランス床清掃",
+       "トイレ清掃・消耗品補充",
+       "ゴミ回収・分別",
+       "窓ガラス清掃",
+       "給湯室清掃",
+       "階段・廊下清掃",
+       "共用部ドアノブ消毒"
+      ],
+      "required": true,
+      "carry": true
+     },
+     {
+      "key": "before_photos",
+      "label": "作業前写真",
+      "type": "photo"
+     },
+     {
+      "key": "after_photos",
+      "label": "作業後写真",
+      "type": "photo"
+     },
+     {
+      "key": "to_customer",
+      "label": "お客様へのご連絡",
+      "type": "textarea",
+      "audience": "customer",
+      "phrases": [
+       "本日の作業は予定どおり完了いたしました。",
+       "トイレの水漏れが見られましたので、ご確認をお願いいたします。",
+       "消耗品の在庫が少なくなっております。"
+      ]
+     },
+     {
+      "key": "consumables",
+      "label": "使用資材",
+      "type": "table",
+      "audience": "internal",
+      "columns": [
+       {
+        "key": "name",
+        "label": "資材",
+        "type": "text"
+       },
+       {
+        "key": "qty",
+        "label": "数量",
+        "type": "text"
+       }
+      ]
+     },
+     {
+      "key": "issues",
+      "label": "問題点・申し送り",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal",
+      "help": "社内向け。記入すると申し送りとして登録され、解決まで追跡されます",
+      "phrases": [
+       "特になし"
+      ]
+     },
+     {
+      "key": "internal_memo",
+      "label": "社内メモ",
+      "type": "textarea",
+      "audience": "internal",
+      "help": "顧客向け報告書には出ません"
+     },
+     {
+      "key": "customer_sign",
+      "label": "ご担当者様確認サイン",
+      "type": "signature",
+      "audience": "both"
+     }
+    ]
+   },
+   "pdf_layout": {
+    "internal": {
+     "title": "清掃作業報告（社内控）"
+    },
+    "customer": {
+     "title": "清掃作業報告書",
+     "greeting": "いつもお世話になっております。本日の清掃作業を下記のとおり完了いたしました。"
+    }
+   }
+  },
+  {
+   "name": "施設別チェックリスト",
+   "kind": "daily",
+   "primary_master": "facility",
+   "approval_steps": [],
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "facility",
+      "label": "施設",
+      "type": "master",
+      "master": "facility",
+      "required": true,
+      "primary": true,
+      "carry": true
+     },
+     {
+      "key": "worktime",
+      "label": "作業時間",
+      "type": "duration",
+      "required": true,
+      "count_work": true,
+      "help": "開始・終了ボタンでも記録できます"
+     },
+     {
+      "key": "checks",
+      "label": "チェック",
+      "type": "checklist",
+      "items": [
+       "エントランス床清掃",
+       "トイレ清掃・消耗品補充",
+       "ゴミ回収・分別",
+       "窓ガラス清掃",
+       "給湯室清掃",
+       "階段・廊下清掃",
+       "共用部ドアノブ消毒"
+      ],
+      "required": true
+     },
+     {
+      "key": "photos",
+      "label": "写真",
+      "type": "photo"
+     },
+     {
+      "key": "issues",
+      "label": "問題点・申し送り",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal",
+      "help": "社内向け。記入すると申し送りとして登録され、解決まで追跡されます",
+      "phrases": [
+       "特になし"
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "phrases": [],
+ "sample": {
+  "masters": [
+   {
+    "type": "facility",
+    "code": "F-01",
+    "name": "篠山駅前ビル",
+    "planned_hours": 160,
+    "email": "facility@example.jp"
+   },
+   {
+    "type": "facility",
+    "code": "F-02",
+    "name": "丹波メディカルクリニック",
+    "planned_hours": 80
+   },
+   {
+    "type": "facility",
+    "code": "F-03",
+    "name": "城下町商店会館",
+    "planned_hours": 40
+   }
+  ]
+ }
+}

@@ -1,0 +1,42 @@
+{% from "_macros.html" import value %}
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>{{ lay.title or r.template.name }} | {{ org_name }}</title>
+<link rel="stylesheet" href="{{ R }}/static/vendor/bootstrap.min.css"><link rel="stylesheet" href="{{ R }}/static/app.css">
+</head><body style="padding-bottom:0">
+<main class="container py-3" style="max-width:860px">
+{% if request.query.get('ok') %}<div class="alert alert-success">ご確認いただきありがとうございました。</div>{% endif %}
+<div class="text-end small">{{ r.report_date.strftime('%Y年%m月%d日') }}</div>
+<h1 class="h4 text-center my-3">{{ lay.title or r.template.name }}</h1>
+{% if master_visible and r.master_item %}<div class="fs-5 mb-1">{{ r.master_item.name }} 御中</div>{% endif %}
+<div class="text-end small mb-3" style="white-space:pre-line">{{ get_setting('pdf_company_info') or org_name }}</div>
+{% if lay.greeting %}<p>{{ lay.greeting }}</p>{% endif %}
+<div class="card mb-3"><div class="kv">
+{% for f in schema.fields %}
+  {% if f.audience != 'internal' and f.type != 'heading' %}
+  {% set v = data.get(f.key) %}
+  {% if v not in (None, '', [], {}) and (f.type != 'photo' or photos_ok) %}
+  {% if f.type == 'photo' %}{% set v = v|select('in', atts)|list %}{% endif %}
+  <div class="k">{{ f.label }}</div>
+  <div class="v">{{ value(f, v, names, atts, R ~ '/s/' ~ link.token ~ '/files/', True) }}</div>
+  {% endif %}{% endif %}
+{% endfor %}
+</div></div>
+<div class="d-flex gap-2 justify-content-center mb-4">
+  <a href="{{ R }}/s/{{ link.token }}/pdf" class="btn btn-outline-primary" target="_blank">PDFで保存・印刷</a>
+</div>
+<div class="card mb-3"><div class="card-body">
+{% if link.confirmed_at %}
+  <div class="text-success">✔ {{ link.confirmed_name }} 様にご確認いただきました（{{ link.confirmed_at.strftime('%Y/%m/%d %H:%M') }}）</div>
+{% else %}
+  <form method="post" action="{{ R }}/s/{{ link.token }}/confirm" class="row g-2 align-items-end">
+    <div class="col-sm-7"><label class="form-label">内容をご確認のうえ、お名前を入力して「確認しました」を押してください</label>
+      <input name="name" class="form-control" placeholder="お名前" required></div>
+    <div class="col-sm-5"><button class="btn btn-success w-100">確認しました</button></div>
+  </form>
+{% endif %}
+</div></div>
+<p class="small text-muted text-center">このページの有効期限：{{ link.expires_at.strftime('%Y/%m/%d') }}<br>{{ get_setting('customer_footer') }}</p>
+<p class="small text-muted">WorkNote · <a href="{{ source_url }}" rel="noreferrer">ソースコード</a> · AGPL-3.0-or-later</p>
+</main></body></html>

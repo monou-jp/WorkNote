@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}報告を書く{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>どの報告を書きますか？</h1></div></div>
+<div class="row g-2">
+{% for t in templates %}
+<div class="col-sm-6 col-lg-4">
+  <a href="{{ R }}/reports/new?template={{ t.id }}{% if date %}&date={{ date }}{% endif %}" class="duty h-100 align-items-start">
+    <span class="mark" style="background:rgba(var(--wn-primary-rgb),.08);color:var(--wn-accent)">{{ icon(t.icon or {'daily':'note','weekly':'calendar','monthly':'calendar','work':'clipboard'}.get(t.kind, 'note')) }}</span>
+    <span><span class="t">{{ t.name }}</span>
+      <span class="s d-block">{{ t.kind_label }}{% if t.scope == 'department' %}・部署で1件{% endif %}{% if t.customer_report %}・顧客向け報告書あり{% endif %}</span>
+      {% if t.description %}<span class="small d-block mt-1">{{ t.description }}</span>{% endif %}</span>
+  </a>
+</div>
+{% else %}
+<div class="col-12"><div class="empty">{{ icon('note') }}利用できる帳票がありません。管理者に帳票の設定を依頼してください。</div></div>
+{% endfor %}
+</div>
+{% endblock %}

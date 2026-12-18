@@ -1,0 +1,384 @@
+{
+ "format": "worknote-pack/1",
+ "pack": {
+  "id": "construction",
+  "name": "建設業パック",
+  "version": "1.0",
+  "description": "現場別日報・工事写真台帳・KY活動記録。集計軸は「現場」（予定工数つき）。",
+  "author": "門王 (monou.jp)",
+  "license": "MIT"
+ },
+ "master_types": [
+  {
+   "key": "site",
+   "name": "現場",
+   "has_plan": true
+  },
+  {
+   "key": "customer",
+   "name": "顧客",
+   "is_customer": true
+  }
+ ],
+ "templates": [
+  {
+   "name": "現場日報",
+   "kind": "daily",
+   "primary_master": "site",
+   "icon": "hardhat",
+   "submit_rule": {
+    "freq": "daily",
+    "weekdays": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "site",
+      "label": "現場",
+      "type": "master",
+      "master": "site",
+      "required": true,
+      "primary": true,
+      "carry": true
+     },
+     {
+      "key": "weather",
+      "label": "天候",
+      "type": "select",
+      "options": [
+       "晴",
+       "曇",
+       "雨",
+       "雪"
+      ],
+      "width": "half"
+     },
+     {
+      "key": "worktime",
+      "label": "作業時間",
+      "type": "duration",
+      "required": true,
+      "count_work": true,
+      "help": "開始・終了ボタンでも記録できます"
+     },
+     {
+      "key": "workers",
+      "label": "作業員",
+      "type": "table",
+      "columns": [
+       {
+        "key": "company",
+        "label": "会社",
+        "type": "text"
+       },
+       {
+        "key": "trade",
+        "label": "職種",
+        "type": "text"
+       },
+       {
+        "key": "count",
+        "label": "人数",
+        "type": "number"
+       }
+      ],
+      "carry": true
+     },
+     {
+      "key": "work_content",
+      "label": "作業内容",
+      "type": "textarea",
+      "required": true,
+      "phrases": [
+       "基礎配筋",
+       "型枠組立",
+       "コンクリート打設",
+       "内装下地",
+       "外構工事",
+       "片付け・清掃"
+      ]
+     },
+     {
+      "key": "progress",
+      "label": "進捗",
+      "type": "number",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "width": "half",
+      "carry": true
+     },
+     {
+      "key": "materials",
+      "label": "搬入資材",
+      "type": "table",
+      "columns": [
+       {
+        "key": "name",
+        "label": "資材",
+        "type": "text"
+       },
+       {
+        "key": "qty",
+        "label": "数量",
+        "type": "text"
+       }
+      ]
+     },
+     {
+      "key": "photos",
+      "label": "写真",
+      "type": "photo"
+     },
+     {
+      "key": "h_safety",
+      "label": "安全",
+      "type": "heading"
+     },
+     {
+      "key": "ky_done",
+      "label": "KY活動",
+      "type": "select",
+      "options": [
+       "実施",
+       "未実施"
+      ],
+      "default": "実施",
+      "width": "half"
+     },
+     {
+      "key": "near_miss",
+      "label": "ヒヤリハット",
+      "type": "textarea",
+      "phrases": [
+       "なし"
+      ]
+     },
+     {
+      "key": "issues",
+      "label": "問題点・申し送り",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal",
+      "help": "社内向け。記入すると申し送りとして登録され、解決まで追跡されます",
+      "phrases": [
+       "特になし"
+      ]
+     },
+     {
+      "key": "next_plan",
+      "label": "明日の予定",
+      "type": "textarea"
+     },
+     {
+      "key": "internal_memo",
+      "label": "社内メモ",
+      "type": "textarea",
+      "audience": "internal",
+      "help": "顧客向け報告書には出ません"
+     }
+    ]
+   },
+   "pdf_layout": {
+    "internal": {
+     "title": "工事日報"
+    }
+   }
+  },
+  {
+   "name": "工事写真台帳",
+   "kind": "work",
+   "primary_master": "site",
+   "customer_report": true,
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "site",
+      "label": "現場",
+      "type": "master",
+      "master": "site",
+      "required": true,
+      "primary": true,
+      "carry": true
+     },
+     {
+      "key": "koushu",
+      "label": "工種",
+      "type": "text",
+      "carry": true,
+      "phrases": [
+       "基礎工",
+       "躯体工",
+       "仕上工",
+       "設備工"
+      ]
+     },
+     {
+      "key": "photos",
+      "label": "工事写真",
+      "type": "photo",
+      "required": true,
+      "help": "写真ごとに説明（撮影箇所・内容）を入力できます"
+     },
+     {
+      "key": "note",
+      "label": "備考",
+      "type": "textarea"
+     }
+    ]
+   },
+   "pdf_layout": {
+    "internal": {
+     "title": "工事写真台帳",
+     "style": "photo_ledger"
+    },
+    "customer": {
+     "title": "工事写真台帳",
+     "style": "photo_ledger",
+     "greeting": ""
+    }
+   }
+  },
+  {
+   "name": "KY活動記録",
+   "kind": "work",
+   "primary_master": "site",
+   "approval_steps": [],
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "site",
+      "label": "現場",
+      "type": "master",
+      "master": "site",
+      "required": true,
+      "primary": true,
+      "carry": true
+     },
+     {
+      "key": "leader",
+      "label": "リーダー",
+      "type": "text",
+      "default": "me",
+      "width": "half"
+     },
+     {
+      "key": "work_today",
+      "label": "本日の作業",
+      "type": "textarea",
+      "required": true
+     },
+     {
+      "key": "hazards",
+      "label": "危険のポイントと対策",
+      "type": "table",
+      "required": true,
+      "columns": [
+       {
+        "key": "danger",
+        "label": "危険のポイント",
+        "type": "text"
+       },
+       {
+        "key": "measure",
+        "label": "対策",
+        "type": "text"
+       }
+      ]
+     },
+     {
+      "key": "one_point",
+      "label": "ワンポイント（指差し呼称）",
+      "type": "text",
+      "required": true
+     },
+     {
+      "key": "check",
+      "label": "確認事項",
+      "type": "checklist",
+      "items": [
+       "保護具の着用",
+       "作業員の体調確認",
+       "作業手順の確認",
+       "立入禁止措置",
+       "重機・工具の点検"
+      ]
+     },
+     {
+      "key": "participants",
+      "label": "参加者",
+      "type": "textarea",
+      "carry": true
+     },
+     {
+      "key": "leader_sign",
+      "label": "リーダー署名",
+      "type": "signature"
+     }
+    ]
+   }
+  }
+ ],
+ "phrases": [],
+ "sample": {
+  "masters": [
+   {
+    "type": "site",
+    "code": "S-001",
+    "name": "篠山町 A邸 新築工事",
+    "planned_hours": 1200,
+    "budget": 4800000
+   },
+   {
+    "type": "site",
+    "code": "S-002",
+    "name": "市立公民館 改修工事",
+    "planned_hours": 600,
+    "budget": 2400000
+   },
+   {
+    "type": "site",
+    "code": "S-003",
+    "name": "工場倉庫 外構工事",
+    "planned_hours": 300,
+    "budget": 1200000
+   },
+   {
+    "type": "customer",
+    "code": "C-001",
+    "name": "株式会社サンプル建設"
+   }
+  ]
+ }
+}

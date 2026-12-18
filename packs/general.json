@@ -1,0 +1,625 @@
+{
+ "format": "worknote-pack/1",
+ "pack": {
+  "id": "general",
+  "name": "オフィス・組織パック",
+  "version": "1.0",
+  "description": "企業・団体・事務部門向けの日報・週報・月報・テレワーク日報・出張報告・1on1記録・営業日報。どの組織でも最初に使えます。",
+  "author": "門王 (monou.jp)",
+  "license": "MIT"
+ },
+ "master_types": [
+  {
+   "key": "project",
+   "name": "案件・業務",
+   "has_plan": true
+  },
+  {
+   "key": "customer",
+   "name": "顧客",
+   "is_customer": true
+  }
+ ],
+ "templates": [
+  {
+   "name": "日報",
+   "kind": "daily",
+   "primary_master": "project",
+   "icon": "note",
+   "submit_rule": {
+    "freq": "daily",
+    "weekdays": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "worktime",
+      "label": "作業時間",
+      "type": "duration",
+      "required": true,
+      "count_work": true,
+      "help": "開始・終了ボタンでも記録できます"
+     },
+     {
+      "key": "today_plan",
+      "label": "今日の予定",
+      "type": "textarea",
+      "carry_from": "tomorrow",
+      "help": "前日の「明日の予定」が自動で入ります"
+     },
+     {
+      "key": "project",
+      "label": "主な案件・業務",
+      "type": "master",
+      "master": "project",
+      "primary": true
+     },
+     {
+      "key": "tasks",
+      "label": "業務内容",
+      "type": "table",
+      "required": true,
+      "columns": [
+       {
+        "key": "time",
+        "label": "時間帯",
+        "type": "text"
+       },
+       {
+        "key": "content",
+        "label": "内容",
+        "type": "text"
+       },
+       {
+        "key": "result",
+        "label": "結果",
+        "type": "text"
+       }
+      ]
+     },
+     {
+      "key": "achievement",
+      "label": "成果・進捗",
+      "type": "textarea"
+     },
+     {
+      "key": "issues",
+      "label": "課題・相談",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal",
+      "help": "社内向け。記入すると申し送りとして登録され、解決まで追跡されます",
+      "phrases": [
+       "特になし"
+      ]
+     },
+     {
+      "key": "tomorrow",
+      "label": "明日の予定",
+      "type": "textarea"
+     },
+     {
+      "key": "feeling",
+      "label": "所感・気づき",
+      "type": "textarea"
+     },
+     {
+      "key": "condition",
+      "label": "コンディション",
+      "type": "select",
+      "options": [
+       "良好",
+       "普通",
+       "少し不調",
+       "不調"
+      ],
+      "restricted": true,
+      "width": "half",
+      "help": "本人と上長だけが見られます。困りごとの早期発見に使います"
+     }
+    ]
+   }
+  },
+  {
+   "name": "テレワーク日報",
+   "kind": "daily",
+   "icon": "home",
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "worktime",
+      "label": "始業・終業",
+      "type": "duration",
+      "required": true,
+      "count_work": true,
+      "help": "中抜けは休憩欄に分で入力"
+     },
+     {
+      "key": "place",
+      "label": "勤務場所",
+      "type": "select",
+      "options": [
+       "自宅",
+       "サテライトオフィス",
+       "その他"
+      ],
+      "width": "half"
+     },
+     {
+      "key": "today_plan",
+      "label": "今日の予定",
+      "type": "textarea",
+      "carry_from": "tomorrow",
+      "help": "前日の「明日の予定」が自動で入ります"
+     },
+     {
+      "key": "tasks",
+      "label": "実施した業務",
+      "type": "table",
+      "required": true,
+      "columns": [
+       {
+        "key": "time",
+        "label": "時間帯",
+        "type": "text"
+       },
+       {
+        "key": "content",
+        "label": "内容",
+        "type": "text"
+       },
+       {
+        "key": "result",
+        "label": "結果",
+        "type": "text"
+       }
+      ]
+     },
+     {
+      "key": "issues",
+      "label": "連絡・相談事項",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal",
+      "help": "社内向け。記入すると申し送りとして登録され、解決まで追跡されます",
+      "phrases": [
+       "特になし"
+      ]
+     },
+     {
+      "key": "tomorrow",
+      "label": "明日の予定",
+      "type": "textarea"
+     },
+     {
+      "key": "condition",
+      "label": "コンディション",
+      "type": "select",
+      "options": [
+       "良好",
+       "普通",
+       "少し不調",
+       "不調"
+      ],
+      "restricted": true,
+      "width": "half",
+      "help": "本人と上長だけが見られます。困りごとの早期発見に使います"
+     }
+    ]
+   }
+  },
+  {
+   "name": "週報",
+   "kind": "weekly",
+   "icon": "calendar",
+   "submit_rule": {
+    "freq": "weekly",
+    "due_days": 1
+   },
+   "schema": {
+    "fields": [
+     {
+      "key": "summary",
+      "label": "今週の実施内容",
+      "type": "textarea",
+      "required": true,
+      "help": "「日報から下書き」で期間内の日報を自動集約できます"
+     },
+     {
+      "key": "breakdown",
+      "label": "案件別の作業時間",
+      "type": "textarea"
+     },
+     {
+      "key": "numbers",
+      "label": "数値の実績",
+      "type": "textarea"
+     },
+     {
+      "key": "issues",
+      "label": "課題・申し送り",
+      "type": "textarea"
+     },
+     {
+      "key": "next_week",
+      "label": "来週の予定",
+      "type": "textarea"
+     },
+     {
+      "key": "comment",
+      "label": "所感",
+      "type": "textarea"
+     }
+    ]
+   }
+  },
+  {
+   "name": "月報",
+   "kind": "monthly",
+   "icon": "calendar",
+   "submit_rule": {
+    "freq": "monthly",
+    "due_days": 5
+   },
+   "schema": {
+    "fields": [
+     {
+      "key": "summary",
+      "label": "今月の主な実績",
+      "type": "textarea",
+      "required": true
+     },
+     {
+      "key": "kpi",
+      "label": "目標と実績",
+      "type": "textarea",
+      "help": "数値目標を設定していると自動で入ります"
+     },
+     {
+      "key": "breakdown",
+      "label": "案件別の作業時間",
+      "type": "textarea"
+     },
+     {
+      "key": "h_review",
+      "label": "振り返り（KPT）",
+      "type": "heading"
+     },
+     {
+      "key": "keep",
+      "label": "Keep（続けること）",
+      "type": "textarea"
+     },
+     {
+      "key": "problem",
+      "label": "Problem（課題）",
+      "type": "textarea"
+     },
+     {
+      "key": "try",
+      "label": "Try（次に試すこと）",
+      "type": "textarea"
+     },
+     {
+      "key": "issues",
+      "label": "課題・申し送り",
+      "type": "textarea"
+     },
+     {
+      "key": "next_month",
+      "label": "来月の目標",
+      "type": "textarea",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "出張・外出報告",
+   "kind": "work",
+   "primary_master": "customer",
+   "icon": "plane",
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "destination",
+      "label": "行き先",
+      "type": "text",
+      "required": true,
+      "title": true
+     },
+     {
+      "key": "customer",
+      "label": "訪問先（顧客）",
+      "type": "master",
+      "master": "customer",
+      "primary": true
+     },
+     {
+      "key": "purpose",
+      "label": "目的",
+      "type": "select",
+      "options": [
+       "商談",
+       "打合せ",
+       "研修・セミナー",
+       "視察",
+       "その他"
+      ],
+      "required": true
+     },
+     {
+      "key": "worktime",
+      "label": "日程・時間",
+      "type": "duration",
+      "count_work": true
+     },
+     {
+      "key": "attendees",
+      "label": "面談者・同行者",
+      "type": "text"
+     },
+     {
+      "key": "content",
+      "label": "内容",
+      "type": "textarea",
+      "required": true
+     },
+     {
+      "key": "result",
+      "label": "成果",
+      "type": "textarea"
+     },
+     {
+      "key": "expense",
+      "label": "経費（概算）",
+      "type": "number",
+      "unit": "円",
+      "audience": "internal",
+      "width": "half"
+     },
+     {
+      "key": "next_action",
+      "label": "次のアクション",
+      "type": "textarea"
+     },
+     {
+      "key": "files",
+      "label": "資料",
+      "type": "file"
+     }
+    ]
+   }
+  },
+  {
+   "name": "1on1面談記録",
+   "kind": "other",
+   "icon": "users",
+   "approval_steps": [],
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "member",
+      "label": "面談相手",
+      "type": "text",
+      "required": true,
+      "title": true
+     },
+     {
+      "key": "topics",
+      "label": "話したテーマ",
+      "type": "multiselect",
+      "options": [
+       "業務の進め方",
+       "目標・評価",
+       "キャリア",
+       "人間関係",
+       "健康・働き方",
+       "その他"
+      ]
+     },
+     {
+      "key": "notes",
+      "label": "話した内容",
+      "type": "textarea",
+      "required": true,
+      "restricted": true
+     },
+     {
+      "key": "agreements",
+      "label": "合意したこと・次のアクション",
+      "type": "textarea"
+     },
+     {
+      "key": "support",
+      "label": "上長のフォロー事項",
+      "type": "textarea",
+      "restricted": true
+     },
+     {
+      "key": "next_date",
+      "label": "次回予定",
+      "type": "date",
+      "width": "half"
+     }
+    ]
+   }
+  },
+  {
+   "name": "営業日報",
+   "kind": "daily",
+   "primary_master": "customer",
+   "icon": "briefcase",
+   "schema": {
+    "fields": [
+     {
+      "key": "work_date",
+      "label": "作業日",
+      "type": "date",
+      "required": true,
+      "default": "today",
+      "width": "half"
+     },
+     {
+      "key": "worktime",
+      "label": "作業時間",
+      "type": "duration",
+      "required": true,
+      "count_work": true,
+      "help": "開始・終了ボタンでも記録できます"
+     },
+     {
+      "key": "customer",
+      "label": "訪問・商談先",
+      "type": "master",
+      "master": "customer",
+      "primary": true
+     },
+     {
+      "key": "visit_type",
+      "label": "種別",
+      "type": "select",
+      "options": [
+       "新規訪問",
+       "既存訪問",
+       "電話・Web商談",
+       "見積提出",
+       "クロージング"
+      ]
+     },
+     {
+      "key": "visits",
+      "label": "訪問件数",
+      "type": "number",
+      "unit": "件",
+      "min": 0,
+      "width": "half"
+     },
+     {
+      "key": "purpose",
+      "label": "目的",
+      "type": "text"
+     },
+     {
+      "key": "result",
+      "label": "結果・先方の反応",
+      "type": "textarea",
+      "required": true
+     },
+     {
+      "key": "probability",
+      "label": "確度",
+      "type": "select",
+      "options": [
+       "A（高）",
+       "B（中）",
+       "C（低）"
+      ],
+      "width": "half"
+     },
+     {
+      "key": "amount",
+      "label": "見込金額",
+      "type": "number",
+      "unit": "円",
+      "width": "half"
+     },
+     {
+      "key": "next_action",
+      "label": "次回アクション",
+      "type": "text"
+     },
+     {
+      "key": "next_date",
+      "label": "次回予定日",
+      "type": "date",
+      "width": "half"
+     },
+     {
+      "key": "issues",
+      "label": "課題・相談",
+      "type": "textarea",
+      "issue": true,
+      "audience": "internal",
+      "help": "社内向け。記入すると申し送りとして登録され、解決まで追跡されます",
+      "phrases": [
+       "特になし"
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "phrases": [],
+ "sample": {
+  "masters": [
+   {
+    "type": "project",
+    "code": "PJ-01",
+    "name": "ホームページ更新",
+    "planned_hours": 40,
+    "budget": 200000
+   },
+   {
+    "type": "project",
+    "code": "PJ-02",
+    "name": "社内業務改善",
+    "planned_hours": 80
+   },
+   {
+    "type": "project",
+    "code": "PJ-03",
+    "name": "経理・総務",
+    "planned_hours": 0
+   },
+   {
+    "type": "customer",
+    "code": "C-201",
+    "name": "株式会社丹波物産"
+   },
+   {
+    "type": "customer",
+    "code": "C-202",
+    "name": "篠山観光協会"
+   }
+  ]
+ }
+}
